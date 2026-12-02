@@ -4,7 +4,7 @@
 
 [![Build and test](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml/badge.svg)](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml)
 
-**Status: 0.1.3 – Entwicklungsprototyp mit verbessertem GIF-Import.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
+**Status: 0.1.2 – Entwicklungsprototyp mit optionaler Ambient-Animation.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
 
 Quest Focus verbindet Markdown-Aufgaben mit einer Stoppuhr, einem abgedunkelten Fokusfenster und einem eigenständigen FullCalendar-Kalender. Kein externer Kalenderdienst erforderlich.
 
@@ -31,7 +31,7 @@ Alternativ nach erfolgreichem CI-Build das Artefakt quest-focus-plugin unter [Ac
 
 ## Optionales Ambient-GIF
 
-Im Fokusfenster oben links auf **GIF auswählen** klicken und eine lokale GIF-Datei wählen. Quest Focus prüft die Datei, kopiert sie als `ambient.gif` in den Plugin-Ordner und zeigt sie an. Mit **GIF: an / GIF: aus** lässt sich die Animation separat umschalten; die Einstellung bleibt gespeichert. Eine vorhandene GIF-Datei kann auch weiterhin manuell in den Plugin-Ordner gelegt werden. Beim Update `data.json` und `ambient.gif` behalten. Das Bild bleibt lokal, wird nicht ins Repository oder Build-Artefakt aufgenommen. Beim Import wird ein bisheriges `ambient.gif` ersetzt.
+Eine eigene animierte GIF-Datei als `ambient.gif` im Plugin-Ordner `.obsidian/plugins/quest-focus/` ablegen (bei abweichendem Konfigurationsordner entsprechend anpassen). Sie erscheint unten rechts im Fokusfenster mit transparent auslaufenden Rändern. Oben links schaltet der kleine GIF-Button die Animation an oder aus. Die Einstellung wird lokal gespeichert. Ohne Datei bleibt die Quest-Funktion unverändert; GIF laden versucht die lokale Datei erneut zu laden. Das GIF kann ausgetauscht werden. Es ist nicht Teil des Build-Artefakts oder des Repositorys; nur eigene oder rechtmäßig nutzbare Medien verwenden.
 
 ## Datenschutz und Grenzen
 

@@ -1,11 +1,5 @@
 # Changelog
 
-## 0.1.3 – GIF-Import und Schalter
-- Getrennte, immer sichtbare Schaltflächen für GIF an/aus und GIF auswählen.
-- Lokaler Dateidialog importiert eine validierte GIF-Datei in den Plugin-Ordner.
-- Binäres Lesen und Blob-URL statt Ressourcenpfad; explizite Fehlermeldung bei fehlender oder unlesbarer Datei.
-- Keine Änderung an Arbeitszeiten oder Kalenderlogik.
-
 ## 0.1.2 – Ambient-GIF
 - Optionales lokales GIF im Fokusfenster (unten rechts, weich ausgeblendete Ränder).
 - Kleiner GIF-An/Aus-Schalter; Auswahl bleibt in den Plugin-Daten erhalten.
