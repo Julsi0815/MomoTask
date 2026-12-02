@@ -8,7 +8,7 @@ import {parseQuest,elapsed,pause,format} from './tracker.mjs';
 const VIEW='quest-focus-calendar';
 const colors:Record<string,string>={Studium:'#527eae',Arbeit:'#42856d',Weiterbildung:'#8963b1',Privat:'#a47a30'};
 export default class QuestPlugin extends Plugin {
- data:any={active:null,sessions:[]}; modal:Focus|null=null; status!:HTMLElement; queue=Promise.resolve();
+ data:any={active:null,sessions:[],ambientGifEnabled:true}; modal:Focus|null=null; status!:HTMLElement; queue=Promise.resolve();
  async onload(){
   this.data={...this.data,...await this.loadData()};
   this.registerView(VIEW,leaf=>new QuestCalendar(leaf,this));
@@ -44,10 +44,40 @@ export default class QuestPlugin extends Plugin {
 }
 class Focus extends Modal {
  timer!:HTMLElement; interval=0; toggleBtn!:HTMLButtonElement;
+ ambientImg:HTMLImageElement|null=null; ambientButton:HTMLButtonElement|null=null;
  constructor(readonly plugin:QuestPlugin){super(plugin.app);}
- onOpen(){const q=this.plugin.data.active;if(!q){this.close();return;}this.modalEl.addClass('qf-modal');const c=this.contentEl;c.createEl('div',{text:'AKTUELLE QUEST',cls:'qf-label'});c.createEl('h1',{text:q.title});this.timer=c.createDiv({cls:'qf-timer'});const controls=c.createDiv({cls:'qf-controls'});this.toggleBtn=controls.createEl('button');this.toggleBtn.onclick=()=>void this.plugin.toggle().then(()=>this.tick());for(const [label,action] of [['Minimieren',()=>this.close()],['Sitzung beenden',()=>void this.plugin.finish(false)],['Quest abschließen',()=>void this.plugin.finish(true)]] as const){controls.createEl('button',{text:label}).onclick=action;}this.tick();this.interval=window.setInterval(()=>this.tick(),250);}
+ onOpen(){const q=this.plugin.data.active;if(!q){this.close();return;}this.modalEl.addClass('qf-modal');this.initAmbient();const c=this.contentEl;c.createEl('div',{text:'AKTUELLE QUEST',cls:'qf-label'});c.createEl('h1',{text:q.title});this.timer=c.createDiv({cls:'qf-timer'});const controls=c.createDiv({cls:'qf-controls'});this.toggleBtn=controls.createEl('button');this.toggleBtn.onclick=()=>void this.plugin.toggle().then(()=>this.tick());for(const [label,action] of [['Minimieren',()=>this.close()],['Sitzung beenden',()=>void this.plugin.finish(false)],['Quest abschließen',()=>void this.plugin.finish(true)]] as const){controls.createEl('button',{text:label}).onclick=action;}this.tick();this.interval=window.setInterval(()=>this.tick(),250);}
+ initAmbient(){
+  this.ambientButton=this.modalEl.createEl('button',{cls:'qf-ambient-toggle',attr:{type:'button'}});
+  this.ambientButton.onclick=()=>{
+   this.plugin.data.ambientGifEnabled=!this.ambientImg;
+   this.renderAmbient();
+   void this.plugin.persist().catch(()=>{});
+  };
+  this.renderAmbient();
+ }
+ renderAmbient(){
+  this.ambientImg?.remove();this.ambientImg=null;
+  const button=this.ambientButton;if(!button)return;
+  const update=(visible:boolean,missing=false)=>{
+   button.setText(missing?'GIF laden':visible?'GIF aus':'GIF an');
+   button.setAttribute('aria-pressed',String(visible));
+   button.title=missing?'ambient.gif im Quest-Focus-Plugin-Ordner fehlt oder ist nicht lesbar':visible?'Animation ausschalten':'Animation einschalten';
+  };
+  if(this.plugin.data.ambientGifEnabled===false){update(false);return;}
+  const adapter=this.plugin.app.vault.adapter;
+  const dir=this.plugin.manifest.dir??(this.plugin.app.vault.configDir+'/plugins/'+this.plugin.manifest.id);
+  const img=this.modalEl.createEl('img',{cls:'qf-ambient-gif',attr:{alt:'','aria-hidden':'true',draggable:'false'}});
+  this.ambientImg=img;update(true);
+  const fail=()=>{
+   if(this.ambientImg!==img)return;
+   img.remove();this.ambientImg=null;update(false,true);
+  };
+  img.onerror=fail;
+  try{img.src=adapter.getResourcePath(dir+'/ambient.gif');}catch{fail();}
+ }
  tick(){const q=this.plugin.data.active;if(!q)return;this.timer.setText(format(elapsed(q)));this.toggleBtn.setText(q.start===null?'Fortsetzen':'Pause');}
- onClose(){window.clearInterval(this.interval);this.contentEl.empty();this.plugin.modal=null;}
+ onClose(){window.clearInterval(this.interval);this.ambientImg?.remove();this.ambientImg=null;this.ambientButton?.remove();this.ambientButton=null;this.contentEl.empty();this.plugin.modal=null;}
 }
 class QuestCalendar extends ItemView {
  calendar:Calendar|null=null; interval=0;

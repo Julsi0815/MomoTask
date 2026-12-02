@@ -44,3 +44,45 @@
   .qf-modal .modal-content > h1 { font-size: clamp(2rem, 5vw, 4rem); }
   .qf-modal .qf-timer { font-size: 2rem; }
 }
+
+/* Local ambient animation: decorative only, behind the quest content. */
+.qf-modal.modal {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.qf-modal .modal-content {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  padding-top: clamp(52px, 6vh, 80px);
+}
+.qf-modal .qf-ambient-gif {
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  bottom: 0;
+  width: min(46%, 560px);
+  max-height: 48%;
+  object-fit: contain;
+  object-position: right bottom;
+  opacity: 0.46;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 32%, rgba(0,0,0,.8) 53%, transparent 76%);
+  mask-image: radial-gradient(ellipse at center, #000 32%, rgba(0,0,0,.8) 53%, transparent 76%);
+}
+.qf-modal .qf-ambient-toggle {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 16px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--background-secondary);
+}
+.qf-modal .qf-ambient-toggle[aria-pressed="true"] { color: var(--text-normal); }
+@media (max-width: 700px), (max-height: 500px) {
+  .qf-modal .qf-ambient-gif { width: min(45%, 300px); max-height: 35%; opacity: 0.32; }
+}
