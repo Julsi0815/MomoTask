@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseQuest,pause,elapsed,format} from './src/tracker.mjs';
+test('Quest syntax',()=>{assert.deepEqual(parseQuest('- [ ] Protokoll schreiben. #Quest #Studium'),{title:'Protokoll schreiben.',tags:['Studium']});for(const x of ['- [x] A #Quest','- [ ] A #Questing','- [ ] A #Quest/abc','- [ ] A'])assert.equal(parseQuest(x),null);});
+test('Pause separates work blocks',()=>{const d={active:{id:'a',title:'A',tags:[],path:'A.md',start:1000,elapsed:0},sessions:[]};pause(d,61000);assert.equal(elapsed(d.active,91000),60000);d.active.start=91000;pause(d,151000);assert.equal(d.sessions.length,2);assert.equal(elapsed(d.active),120000);assert.equal(format(elapsed(d.active)),'00:02:00');});
