@@ -4,7 +4,7 @@
 
 [![Build and test](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml/badge.svg)](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml)
 
-**Status: 0.1.0 – Entwicklungsprototyp, noch nicht in Obsidian validiert.**
+**Status: 0.1.1 – Entwicklungsprototyp mit überarbeitetem Fokusmodus.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Das neue Design muss noch in Obsidian geprüft werden.
 
 Quest Focus verbindet Markdown-Aufgaben mit einer Stoppuhr, einem abgedunkelten Fokusfenster und einem eigenständigen FullCalendar-Kalender. Kein externer Kalenderdienst erforderlich.
 
@@ -33,7 +33,7 @@ Alternativ nach erfolgreichem CI-Build das Artefakt quest-focus-plugin unter [Ac
 
 Die Daten liegen lokal in `.obsidian/plugins/quest-focus/data.json` und gehören nicht ins Repository. Der eigene Plugin-Code enthält keine Netzwerkaufrufe; FullCalendar wird lokal gebündelt. Die npm-Installation benötigt Internet. Nur eine aktive Quest gleichzeitig. Bei geschlossenem Obsidian läuft die Zeit rechnerisch weiter; keine Leerlauferkennung. Farben anhand des ersten zusätzlichen Tags (Studium, Arbeit, Weiterbildung, Privat, sonst grau). #Quest ist groß-/kleinschreibungssensitiv. Lesemodus-Buttons, manuelle Kalenderbearbeitung, Statistik, CSV-Export und dauerhafte Quest-IDs sind noch nicht enthalten. Die zeilenbasierte Erkennung kann Codebeispiele erfassen. Bei mehrdeutigen oder geänderten Aufgaben wird die Checkbox nicht automatisch geändert.
 
-Die Mindestversion 1.5.0 ist vorläufig. Die Logiktests sind lokal bestanden; der vollständige Build und die Obsidian-Integration müssen separat validiert werden.
+Die Mindestversion 1.5.0 ist vorläufig. Die Logiktests und der CI-Build von 0.1.0 waren erfolgreich. Für 0.1.1 sind Build und Praxistest erneut zu prüfen.
 
 ## Projektplanung
 
