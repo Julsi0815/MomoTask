@@ -44,40 +44,84 @@ export default class QuestPlugin extends Plugin {
 }
 class Focus extends Modal {
  timer!:HTMLElement; interval=0; toggleBtn!:HTMLButtonElement;
- ambientImg:HTMLImageElement|null=null; ambientButton:HTMLButtonElement|null=null;
+ ambientImg:HTMLImageElement|null=null; ambientButton!:HTMLButtonElement; ambientPicker!:HTMLButtonElement; ambientStatus!:HTMLElement; ambientInput!:HTMLInputElement; ambientBar!:HTMLElement;
+ ambientUrl:string|null=null; ambientRequest=0; closed=false; importing=false;
  constructor(readonly plugin:QuestPlugin){super(plugin.app);}
  onOpen(){const q=this.plugin.data.active;if(!q){this.close();return;}this.modalEl.addClass('qf-modal');this.initAmbient();const c=this.contentEl;c.createEl('div',{text:'AKTUELLE QUEST',cls:'qf-label'});c.createEl('h1',{text:q.title});this.timer=c.createDiv({cls:'qf-timer'});const controls=c.createDiv({cls:'qf-controls'});this.toggleBtn=controls.createEl('button');this.toggleBtn.onclick=()=>void this.plugin.toggle().then(()=>this.tick());for(const [label,action] of [['Minimieren',()=>this.close()],['Sitzung beenden',()=>void this.plugin.finish(false)],['Quest abschließen',()=>void this.plugin.finish(true)]] as const){controls.createEl('button',{text:label}).onclick=action;}this.tick();this.interval=window.setInterval(()=>this.tick(),250);}
  initAmbient(){
-  this.ambientButton=this.modalEl.createEl('button',{cls:'qf-ambient-toggle',attr:{type:'button'}});
+  this.closed=false;
+  this.ambientBar=this.modalEl.createDiv({cls:'qf-ambient-bar'});
+  this.ambientButton=this.ambientBar.createEl('button',{attr:{type:'button'}});
+  this.ambientPicker=this.ambientBar.createEl('button',{text:'GIF auswählen',attr:{type:'button'}});
+  this.ambientStatus=this.ambientBar.createEl('span',{cls:'qf-ambient-status',attr:{role:'status'}});
+  this.ambientInput=this.ambientBar.createEl('input',{attr:{type:'file',accept:'.gif,image/gif',hidden:'true'}});
+  this.ambientPicker.onclick=()=>{this.ambientInput.value='';this.ambientInput.click();};
+  this.ambientInput.onchange=()=>{const file=this.ambientInput.files?.[0];if(file)void this.importAmbient(file);};
   this.ambientButton.onclick=()=>{
-   this.plugin.data.ambientGifEnabled=!this.ambientImg;
-   this.renderAmbient();
+   this.plugin.data.ambientGifEnabled=this.plugin.data.ambientGifEnabled===false;
+   void this.renderAmbient();
    void this.plugin.persist().catch(()=>{});
   };
-  this.renderAmbient();
+  void this.renderAmbient();
  }
- renderAmbient(){
+ ambientPath(){return (this.plugin.manifest.dir??(this.plugin.app.vault.configDir+'/plugins/'+this.plugin.manifest.id))+'/ambient.gif';}
+ clearAmbient(){
   this.ambientImg?.remove();this.ambientImg=null;
-  const button=this.ambientButton;if(!button)return;
-  const update=(visible:boolean,missing=false)=>{
-   button.setText(missing?'GIF laden':visible?'GIF aus':'GIF an');
-   button.setAttribute('aria-pressed',String(visible));
-   button.title=missing?'ambient.gif im Quest-Focus-Plugin-Ordner fehlt oder ist nicht lesbar':visible?'Animation ausschalten':'Animation einschalten';
-  };
-  if(this.plugin.data.ambientGifEnabled===false){update(false);return;}
-  const adapter=this.plugin.app.vault.adapter;
-  const dir=this.plugin.manifest.dir??(this.plugin.app.vault.configDir+'/plugins/'+this.plugin.manifest.id);
-  const img=this.modalEl.createEl('img',{cls:'qf-ambient-gif',attr:{alt:'','aria-hidden':'true',draggable:'false'}});
-  this.ambientImg=img;update(true);
-  const fail=()=>{
-   if(this.ambientImg!==img)return;
-   img.remove();this.ambientImg=null;update(false,true);
-  };
-  img.onerror=fail;
-  try{img.src=adapter.getResourcePath(dir+'/ambient.gif');}catch{fail();}
+  if(this.ambientUrl!==null){URL.revokeObjectURL(this.ambientUrl);this.ambientUrl=null;}
+ }
+ updateAmbientButton(){
+  const enabled=this.plugin.data.ambientGifEnabled!==false;
+  this.ambientButton.setText(enabled?'GIF: an':'GIF: aus');
+  this.ambientButton.setAttribute('aria-pressed',String(enabled));
+  this.ambientButton.title=enabled?'Animation ausschalten':'Animation einschalten';
+  this.ambientButton.setAttribute('aria-label',this.ambientButton.title);
+ }
+ async importAmbient(file:File){
+  if(this.importing||this.closed)return;
+  this.importing=true;
+  this.ambientPicker.disabled=true;this.ambientButton.disabled=true;
+  this.ambientStatus.setText('GIF wird importiert …');
+  try{
+   const bytes=await file.arrayBuffer();
+   const signature=String.fromCharCode(...new Uint8Array(bytes,0,Math.min(6,bytes.byteLength)));
+   if(signature!=='GIF87a'&&signature!=='GIF89a')throw new Error('Bitte eine gültige GIF-Datei auswählen.');
+   // Validate browser decoding before overwriting an existing local image.
+   const url=URL.createObjectURL(new Blob([bytes],{type:'image/gif'}));
+   try{
+    await new Promise<void>((resolve,reject)=>{const probe=new Image();probe.onload=()=>resolve();probe.onerror=()=>reject(new Error('GIF ist nicht lesbar.'));probe.src=url;});
+   }finally{URL.revokeObjectURL(url);}
+   await this.plugin.app.vault.adapter.writeBinary(this.ambientPath(),bytes);
+   this.plugin.data.ambientGifEnabled=true;
+   await this.plugin.persist();
+   if(!this.closed)await this.renderAmbient();
+  }catch(error){
+   if(!this.closed)this.ambientStatus.setText('Import fehlgeschlagen');
+   new Notice('Quest Focus: '+(error instanceof Error?error.message:String(error)));
+  }finally{
+   this.importing=false;
+   if(!this.closed){this.ambientPicker.disabled=false;this.ambientButton.disabled=false;}
+  }
+ }
+ async renderAmbient(){
+  const request=++this.ambientRequest;
+  this.clearAmbient();this.updateAmbientButton();
+  if(this.plugin.data.ambientGifEnabled===false){this.ambientStatus.setText('');return;}
+  this.ambientStatus.setText('GIF wird geladen …');
+  try{
+   const bytes=await this.plugin.app.vault.adapter.readBinary(this.ambientPath());
+   if(this.closed||request!==this.ambientRequest)return;
+   this.ambientUrl=URL.createObjectURL(new Blob([bytes],{type:'image/gif'}));
+   const img=this.modalEl.createEl('img',{cls:'qf-ambient-gif',attr:{alt:'','aria-hidden':'true',draggable:'false'}});
+   this.ambientImg=img;
+   img.onload=()=>{if(!this.closed&&request===this.ambientRequest)this.ambientStatus.setText('');};
+   img.onerror=()=>{if(!this.closed&&request===this.ambientRequest){this.clearAmbient();this.ambientStatus.setText('GIF nicht lesbar – bitte auswählen');}};
+   img.src=this.ambientUrl;
+  }catch{
+   if(!this.closed&&request===this.ambientRequest)this.ambientStatus.setText('Kein GIF gefunden – bitte auswählen');
+  }
  }
  tick(){const q=this.plugin.data.active;if(!q)return;this.timer.setText(format(elapsed(q)));this.toggleBtn.setText(q.start===null?'Fortsetzen':'Pause');}
- onClose(){window.clearInterval(this.interval);this.ambientImg?.remove();this.ambientImg=null;this.ambientButton?.remove();this.ambientButton=null;this.contentEl.empty();this.plugin.modal=null;}
+ onClose(){this.closed=true;++this.ambientRequest;window.clearInterval(this.interval);this.clearAmbient();this.ambientBar?.remove();this.contentEl.empty();this.plugin.modal=null;}
 }
 class QuestCalendar extends ItemView {
  calendar:Calendar|null=null; interval=0;

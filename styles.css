@@ -86,3 +86,11 @@
 @media (max-width: 700px), (max-height: 500px) {
   .qf-modal .qf-ambient-gif { width: min(45%, 300px); max-height: 35%; opacity: 0.32; }
 }
+
+/* Separate toggle and local file picker, always above the focus content. */
+.qf-modal .qf-ambient-bar { position:absolute; z-index:4; top:12px; left:16px; right:48px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.qf-modal .qf-ambient-bar button { font-size:0.8rem; padding:4px 10px; height:auto; min-height:28px; background:var(--background-secondary); color:var(--text-normal); }
+.qf-modal .qf-ambient-bar button[aria-pressed="true"] { border:1px solid var(--interactive-accent); }
+.qf-modal .qf-ambient-status { font-size:0.75rem; color:var(--text-muted); }
+.qf-modal .qf-ambient-bar input[hidden] { display:none !important; }
+.qf-modal .modal-content { padding-top:max(76px, 8vh); }
