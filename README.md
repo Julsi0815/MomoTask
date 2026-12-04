@@ -4,7 +4,7 @@
 
 [![Build and test](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml/badge.svg)](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml)
 
-**Status: 0.1.2 – Entwicklungsprototyp mit optionaler Ambient-Animation.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
+**Status: 0.2.0 – Kalenderkorrekturen und aktive Quest.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
 
 Quest Focus verbindet Markdown-Aufgaben mit einer Stoppuhr, einem abgedunkelten Fokusfenster und einem eigenständigen FullCalendar-Kalender. Kein externer Kalenderdienst erforderlich.
 
@@ -33,9 +33,13 @@ Alternativ nach erfolgreichem CI-Build das Artefakt quest-focus-plugin unter [Ac
 
 Eine eigene animierte GIF-Datei als `ambient.gif` im Plugin-Ordner `.obsidian/plugins/quest-focus/` ablegen (bei abweichendem Konfigurationsordner entsprechend anpassen). Sie erscheint unten rechts im Fokusfenster mit transparent auslaufenden Rändern. Oben links schaltet der kleine GIF-Button die Animation an oder aus. Die Einstellung wird lokal gespeichert. Ohne Datei bleibt die Quest-Funktion unverändert; GIF laden versucht die lokale Datei erneut zu laden. Das GIF kann ausgetauscht werden. Es ist nicht Teil des Build-Artefakts oder des Repositorys; nur eigene oder rechtmäßig nutzbare Medien verwenden.
 
+## Zeitblöcke korrigieren
+
+Ein Klick auf einen Kalenderblock öffnet ein kleines Fenster für Beginn, Ende und Löschen. Auch ein laufender Block kann korrigiert und damit beendet oder verworfen werden; die Markdown-Aufgabe bleibt offen. Neue Überschneidungen und zukünftige Endzeiten werden abgelehnt; alte Überschneidungen bleiben erhalten und werden mit ⚠ markiert. Farben werden pro Aufgabenbezeichnung lokal vergeben. Die Statusleiste und der Kalender zeigen die aktive oder pausierte Quest, im Editor ist ihre Zeile markiert. Erst nach Ende der Sitzung kann eine andere Quest starten (auch eine pausierte Quest blockiert den Start).
+
 ## Datenschutz und Grenzen
 
-Die Daten liegen lokal in `.obsidian/plugins/quest-focus/data.json` und gehören nicht ins Repository. Der eigene Plugin-Code enthält keine Netzwerkaufrufe; FullCalendar wird lokal gebündelt. Die npm-Installation benötigt Internet. Nur eine aktive Quest gleichzeitig. Bei geschlossenem Obsidian läuft die Zeit rechnerisch weiter; keine Leerlauferkennung. Farben anhand des ersten zusätzlichen Tags (Studium, Arbeit, Weiterbildung, Privat, sonst grau). #Quest ist groß-/kleinschreibungssensitiv. Lesemodus-Buttons, manuelle Kalenderbearbeitung, Statistik, CSV-Export und dauerhafte Quest-IDs sind noch nicht enthalten. Die zeilenbasierte Erkennung kann Codebeispiele erfassen. Bei mehrdeutigen oder geänderten Aufgaben wird die Checkbox nicht automatisch geändert.
+Die Daten liegen lokal in `.obsidian/plugins/quest-focus/data.json` und gehören nicht ins Repository. Der eigene Plugin-Code enthält keine Netzwerkaufrufe; FullCalendar wird lokal gebündelt. Die npm-Installation benötigt Internet. Nur eine aktive Quest gleichzeitig innerhalb einer Plugin-Instanz; keine geräteübergreifende Sperre. Bei geschlossenem Obsidian läuft die Zeit rechnerisch weiter; keine Leerlauferkennung. Farben pro Aufgabenbezeichnung, unabhängig von zusätzlichen Tags. #Quest ist groß-/kleinschreibungssensitiv. Lesemodus-Buttons, manuelle Erstellung neuer Zeitblöcke, Statistik, CSV-Export und dauerhafte Quest-IDs sind noch nicht enthalten. Die zeilenbasierte Erkennung kann Codebeispiele erfassen. Bei mehrdeutigen oder geänderten Aufgaben wird die Checkbox nicht automatisch geändert.
 
 Die Mindestversion 1.5.0 ist vorläufig. Die Logiktests und der CI-Build von 0.1.0 waren erfolgreich. Für die neuen Versionen sind Build und Praxistest separat zu prüfen.
 

@@ -1,16 +1,19 @@
 import {Plugin, Modal, ItemView, Notice, TFile, MarkdownView, WorkspaceLeaf, editorInfoField} from 'obsidian';
 import {Decoration, ViewPlugin, WidgetType} from '@codemirror/view';
+import {StateEffect} from '@codemirror/state';
 import {Calendar} from '@fullcalendar/core';
 import deLocale from '@fullcalendar/core/locales/de';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import dayGridPlugin from '@fullcalendar/daygrid';
-import {parseQuest,elapsed,pause,format} from './tracker.mjs';
+import {parseQuest,elapsed,pause,format,begin,resume,conflict,overlaps,editSession,deleteSession,finishEdited,discardActive,questColor} from './tracker.mjs';
 const VIEW='quest-focus-calendar';
-const colors:Record<string,string>={Studium:'#527eae',Arbeit:'#42856d',Weiterbildung:'#8963b1',Privat:'#a47a30'};
+const questRefresh=StateEffect.define<void>();
 export default class QuestPlugin extends Plugin {
- data:any={active:null,sessions:[],ambientGifEnabled:true}; modal:Focus|null=null; status!:HTMLElement; queue=Promise.resolve();
+ data:any={active:null,sessions:[],ambientGifEnabled:true,questColors:{}}; editorViews=new Set<any>(); modal:Focus|null=null; status!:HTMLElement; queue=Promise.resolve();
  async onload(){
   this.data={...this.data,...await this.loadData()};
+  for(const entry of this.data.sessions)questColor(this.data,entry.title);
+  if(this.data.active)questColor(this.data,this.data.active.title);
   this.registerView(VIEW,leaf=>new QuestCalendar(leaf,this));
   this.addRibbonIcon('calendar-days','Quest-Kalender',()=>void this.openCalendar());
   this.addCommand({id:'calendar',name:'Quest-Kalender öffnen',callback:()=>void this.openCalendar()});
@@ -20,24 +23,68 @@ export default class QuestPlugin extends Plugin {
   this.registerInterval(window.setInterval(()=>this.updateStatus(),500));this.updateStatus();
   const plugin=this;
   class StartWidget extends WidgetType {
-   constructor(readonly line:number,readonly text:string){super();}
-   eq(other:StartWidget){return this.line===other.line&&this.text===other.text;}
-   toDOM(view:any){const b=document.createElement('button');b.className='qf-start';b.textContent='▶';b.title='Quest starten';b.onclick=e=>{e.preventDefault();e.stopPropagation();const file=view.state.field(editorInfoField,false)?.file;if(file)void plugin.start(file.path,this.line,this.text);};return b;}
+   constructor(readonly line:number,readonly text:string,readonly mode:string){super();}
+   eq(other:StartWidget){return this.line===other.line&&this.text===other.text&&this.mode===other.mode;}
+   toDOM(view:any){
+    const b=view.dom.ownerDocument.createElement('button');b.className='qf-start'+(this.mode==='blocked'?' qf-blocked':'');
+    b.textContent=this.mode==='running'?'● Aktiv':this.mode==='paused'?'Ⅱ Pausiert':'▶';
+    b.title=this.mode==='blocked'?'Erst die aktive Quest beenden':this.mode==='idle'?'Quest starten':'Aktive Quest anzeigen';
+    b.onclick=e=>{e.preventDefault();e.stopPropagation();const file=view.state.field(editorInfoField,false)?.file;if(file)void plugin.start(file.path,this.line,this.text);};return b;
+   }
   }
   this.registerEditorExtension(ViewPlugin.fromClass(class {
    decorations:any;
-   constructor(view:any){this.decorations=this.build(view);}
-   update(u:any){if(u.docChanged||u.viewportChanged)this.decorations=this.build(u.view);}
-   build(view:any){const ranges:any[]=[];const seen=new Set<number>();for(const r of view.visibleRanges){let pos=r.from;while(pos<=r.to){const line=view.state.doc.lineAt(pos);if(!seen.has(line.number)&&parseQuest(line.text)){seen.add(line.number);ranges.push(Decoration.widget({widget:new StartWidget(line.number-1,line.text),side:1}).range(line.to));}if(line.to>=r.to)break;pos=line.to+1;}}return Decoration.set(ranges,true);}
+   constructor(readonly view:any){plugin.editorViews.add(view);this.decorations=this.build(view);}
+   destroy(){plugin.editorViews.delete(this.view);}
+   update(u:any){if(u.docChanged||u.viewportChanged||u.transactions.some(t=>t.effects.some(e=>e.is(questRefresh))))this.decorations=this.build(u.view);}
+   build(view:any){
+    const ranges:any[]=[];const seen=new Set<number>();const active=plugin.data.active;
+    const file=view.state.field(editorInfoField,false)?.file;let activeLine=-1;
+    if(active&&file?.path===active.path){
+     const doc=view.state.doc;
+     if(active.line>=0&&active.line<doc.lines&&doc.line(active.line+1).text===active.raw)activeLine=active.line+1;
+     else{let match=-1;for(let i=1;i<=doc.lines;i++){if(doc.line(i).text===active.raw){if(match!==-1){match=-1;break;}match=i;}}activeLine=match;}
+    }
+    for(const r of view.visibleRanges){let pos=r.from;while(pos<=r.to){
+     const line=view.state.doc.lineAt(pos);
+     if(!seen.has(line.number)&&parseQuest(line.text)){
+      seen.add(line.number);
+      const current=line.number===activeLine;
+      const mode=current?(active.start===null?'paused':'running'):active?'blocked':'idle';
+      if(current)ranges.push(Decoration.line({class:'qf-active-line'+(mode==='paused'?' qf-paused-line':'')}).range(line.from));
+      ranges.push(Decoration.widget({widget:new StartWidget(line.number-1,line.text,mode),side:1}).range(line.to));
+     }
+     if(line.to>=r.to)break;pos=line.to+1;
+    }}return Decoration.set(ranges,true);
+   }
   },{decorations:v=>v.decorations}));
   this.registerEvent(this.app.vault.on('rename',(file,old)=>{if(this.data.active?.path===old)this.data.active.path=file.path;for(const s of this.data.sessions)if(s.path===old)s.path=file.path;void this.persist();}));
  }
- persist(){const snapshot=JSON.parse(JSON.stringify(this.data));this.queue=this.queue.catch(()=>{}).then(()=>this.saveData(snapshot));this.queue.catch(()=>new Notice('Quest Focus: Speichern fehlgeschlagen.'));this.updateStatus();for(const l of this.app.workspace.getLeavesOfType(VIEW))(l.view as QuestCalendar).refresh();return this.queue;}
- updateStatus(){const q=this.data.active;this.status?.setText(q?`Quest: ${format(elapsed(q))}${q.start===null?' (Pause)':''}`:'Quest Focus');}
- async start(path:string,line:number,raw:string){const q=parseQuest(raw);if(!q){new Notice('Keine offene #Quest in dieser Zeile.');return;}if(this.data.active){new Notice('Es ist bereits eine Quest aktiv.');this.showFocus();return;}this.data.active={...q,id:crypto.randomUUID(),path,line,raw,start:Date.now(),elapsed:0};this.showFocus();await this.persist();}
+ persist(){const snapshot=JSON.parse(JSON.stringify(this.data));this.queue=this.queue.catch(()=>{}).then(()=>this.saveData(snapshot));this.queue.catch(()=>new Notice('Quest Focus: Speichern fehlgeschlagen.'));this.updateStatus();queueMicrotask(()=>{for(const view of this.editorViews){try{view.dispatch({effects:questRefresh.of(undefined)});}catch{}}});for(const l of this.app.workspace.getLeavesOfType(VIEW))(l.view as QuestCalendar).refresh();return this.queue;}
+ updateStatus(){
+  const q=this.data.active;if(!this.status)return;
+  const label=q?(q.start===null?'Ⅱ Pausiert: ':'● Aktiv: ')+q.title+' · '+format(elapsed(q)):'Quest Focus · keine aktive Quest';
+  this.status.setText(label);this.status.title=label;this.status.toggleClass('qf-status-active',!!q);this.status.toggleClass('qf-status-paused',!!q&&q.start===null);
+ }
+ async start(path:string,line:number,raw:string){
+  const q=parseQuest(raw);if(!q){new Notice('Keine offene #Quest in dieser Zeile.');return;}
+  if(this.data.active){new Notice('Aktive Quest: '+this.data.active.title+' – zuerst beenden.');this.showFocus();return;}
+  try{begin(this.data,{...q,id:crypto.randomUUID(),path,line,raw});questColor(this.data,q.title);this.showFocus();await this.persist();}catch(e){this.report(e);}
+ }
  showFocus(){if(!this.data.active){new Notice('Keine aktive Quest.');return;}if(!this.modal){this.modal=new Focus(this);this.modal.open();}}
- async toggle(){const q=this.data.active;if(!q)return;if(q.start===null)q.start=Date.now();else pause(this.data);await this.persist();}
- async finish(complete:boolean){const q=this.data.active;if(!q)return;pause(this.data);this.data.active=null;this.modal?.close();await this.persist();if(complete){try{await this.mark(q);}catch{new Notice('Zeit gespeichert; Checkbox konnte nicht sicher aktualisiert werden.');}}}
+ report(e:any){new Notice('Quest Focus: '+(e instanceof Error?e.message:String(e)));}
+ async toggle(){const q=this.data.active;if(!q)return;try{if(q.start===null)resume(this.data);else pause(this.data);await this.persist();}catch(e){this.report(e);}}
+ async finish(complete:boolean){const q=this.data.active;if(!q)return;try{pause(this.data);this.data.active=null;this.modal?.close();await this.persist();if(complete){try{await this.mark(q);}catch{new Notice('Zeit gespeichert; Checkbox konnte nicht sicher aktualisiert werden.');}}}catch(e){this.report(e);}}
+ async saveTime(id:string,start:number,end:number,live:any=null){
+  if(live){finishEdited(this.data,live.id,live.start,start,end);this.modal?.close();}
+  else editSession(this.data,id,start,end);
+  await this.persist();
+ }
+ async removeTime(id:string,live:any=null){
+  if(live){discardActive(this.data,live.id,live.start);this.modal?.close();}
+  else deleteSession(this.data,id);
+  await this.persist();
+ }
  async mark(q:any){const file=this.app.vault.getAbstractFileByPath(q.path);if(!(file instanceof TFile))throw Error();const mark=(lines:string[])=>{const hits=lines.map((s,i)=>s===q.raw?i:-1).filter(i=>i>=0);if(hits.length!==1)throw Error();const i=hits[0];lines[i]=lines[i].replace(/^(\s*[-+*]\s+)\[ \]/,'$1[x]');return i;};const view=this.app.workspace.getLeavesOfType('markdown').map(l=>l.view).find(v=>v instanceof MarkdownView&&v.file?.path===q.path) as MarkdownView|undefined;if(view){const lines=view.editor.getValue().split('\n');const i=mark(lines);view.editor.setLine(i,lines[i]);}else await this.app.vault.process(file,text=>{const lines=text.split('\n');mark(lines);return lines.join('\n');});}
  async openCalendar(){let leaf=this.app.workspace.getLeavesOfType(VIEW)[0];if(!leaf){leaf=this.app.workspace.getLeaf('tab');await leaf.setViewState({type:VIEW,active:true});}await this.app.workspace.revealLeaf(leaf);}
  onunload(){this.modal?.close();this.app.workspace.detachLeavesOfType(VIEW);}
@@ -79,12 +126,58 @@ class Focus extends Modal {
  tick(){const q=this.plugin.data.active;if(!q)return;this.timer.setText(format(elapsed(q)));this.toggleBtn.setText(q.start===null?'Fortsetzen':'Pause');}
  onClose(){window.clearInterval(this.interval);this.ambientImg?.remove();this.ambientImg=null;this.ambientButton?.remove();this.ambientButton=null;this.contentEl.empty();this.plugin.modal=null;}
 }
+function localDateTime(ms:number){
+ const d=new Date(ms),pad=(v:number)=>String(v).padStart(2,'0');
+ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+}
+class TimeEditor extends Modal{
+ constructor(readonly plugin:QuestPlugin,readonly entry:any,readonly live:any=null){super(plugin.app);}
+ onOpen(){
+  this.setTitle(this.live?'Laufende Quest korrigieren':'Zeitblock bearbeiten');
+  const c=this.contentEl;c.addClass('qf-time-editor');
+  c.createEl('h3',{text:this.entry.title});
+  if(this.live)c.createEl('p',{text:'Speichern beendet die laufende Sitzung, die Aufgabe bleibt offen.'});
+  const field=(label:string,ms:number)=>{const row=c.createEl('label',{cls:'qf-time-field'});row.createSpan({text:label});const input=row.createEl('input',{attr:{type:'datetime-local',step:'1'}});input.value=localDateTime(ms);return input;};
+  const start=field('Beginn',this.entry.start),end=field('Ende',this.entry.end);
+  const message=c.createDiv({cls:'qf-time-message',attr:{role:'alert'}});
+  const actions=c.createDiv({cls:'qf-time-actions'});
+  const remove=actions.createEl('button',{text:this.live?'Laufenden Block verwerfen':'Löschen',cls:'mod-warning'});
+  const cancel=actions.createEl('button',{text:'Abbrechen'});cancel.onclick=()=>this.close();
+  const save=actions.createEl('button',{text:this.live?'Speichern & beenden':'Speichern',cls:'mod-cta'});
+  let busy=false;
+  const run=async(action:()=>Promise<void>)=>{if(busy)return;busy=true;save.disabled=true;remove.disabled=true;try{await action();this.close();}catch(e){message.setText(e instanceof Error?e.message:String(e));}finally{busy=false;save.disabled=false;remove.disabled=false;}};
+  const timestamp=(input:HTMLInputElement,original:number)=>input.value===localDateTime(original)?original:new Date(input.value).getTime();
+  save.onclick=()=>void run(()=>this.plugin.saveTime(this.entry.id,timestamp(start,this.entry.start),timestamp(end,this.entry.end),this.live));
+  let confirming=false;
+  remove.onclick=()=>{if(!confirming){confirming=true;remove.setText('Löschen bestätigen');message.setText(this.live?'Der laufende Block wird verworfen; frühere Arbeitsblöcke bleiben erhalten.':'Diesen Zeitblock wirklich löschen?');return;}void run(()=>this.plugin.removeTime(this.entry.id,this.live));};
+ }
+ onClose(){this.contentEl.empty();}
+}
 class QuestCalendar extends ItemView {
- calendar:Calendar|null=null; interval=0;
+ calendar:Calendar|null=null; interval=0; status!:HTMLButtonElement;
  constructor(leaf:WorkspaceLeaf,readonly plugin:QuestPlugin){super(leaf);}
  getViewType(){return VIEW;}getDisplayText(){return 'Quest-Kalender';}getIcon(){return 'calendar-days';}
- async onOpen(){this.contentEl.empty();this.contentEl.addClass('qf-calendar');const host=this.contentEl.createDiv();this.calendar=new Calendar(host,{plugins:[timeGridPlugin,dayGridPlugin],locale:deLocale,firstDay:1,initialView:'timeGridWeek',headerToolbar:{left:'prev,next today',center:'title',right:'timeGridDay,timeGridWeek,dayGridMonth'},allDaySlot:false,nowIndicator:true,height:'auto',scrollTime:'08:00:00',slotLabelFormat:{hour:'2-digit',minute:'2-digit',hour12:false},eventTimeFormat:{hour:'2-digit',minute:'2-digit',hour12:false},events:(_info,success)=>success(this.events()),eventClick:info=>{const s=info.event.extendedProps;new Notice(`${info.event.title}\n${format((info.event.end?.getTime()??0)-(info.event.start?.getTime()??0))}\n${s.path}`);}});this.calendar.render();this.interval=window.setInterval(()=>this.refresh(),30000);}
- events(){const d=this.plugin.data;const a=d.active;const sessions=[...d.sessions];if(a?.start!=null&&Date.now()>a.start)sessions.push({...a,id:'active',end:Date.now()});return sessions.map(s=>({id:s.id,title:s.title,start:new Date(s.start),end:new Date(s.end),backgroundColor:colors[s.tags?.[0]]??'#777b83',borderColor:'transparent',extendedProps:{path:s.path}}));}
- refresh(){this.calendar?.refetchEvents();}
+ async onOpen(){
+  this.contentEl.empty();this.contentEl.addClass('qf-calendar');
+  this.status=this.contentEl.createEl('button',{cls:'qf-calendar-status'});this.status.onclick=()=>this.plugin.showFocus();this.updateStatus();
+  const host=this.contentEl.createDiv();
+  this.calendar=new Calendar(host,{plugins:[timeGridPlugin,dayGridPlugin],locale:deLocale,firstDay:1,initialView:'timeGridWeek',headerToolbar:{left:'prev,next today',center:'title',right:'timeGridDay,timeGridWeek,dayGridMonth'},allDaySlot:false,nowIndicator:true,height:'auto',scrollTime:'08:00:00',slotEventOverlap:false,slotLabelFormat:{hour:'2-digit',minute:'2-digit',hour12:false},eventTimeFormat:{hour:'2-digit',minute:'2-digit',hour12:false},events:(_info,success)=>success(this.events()),eventClick:info=>{
+   const d=this.plugin.data;
+   if(info.event.id==='active'){
+    const q=d.active;if(q&&q.start!==null)new TimeEditor(this.plugin,{...q,end:Date.now()},{id:q.id,start:q.start}).open();
+   }else{const entry=d.sessions.find(s=>s.id===info.event.id);if(entry)new TimeEditor(this.plugin,{...entry}).open();}
+  }});
+  this.calendar.render();this.interval=window.setInterval(()=>{this.refresh();},15000);
+ }
+ updateStatus(){const q=this.plugin.data.active;if(!this.status)return;this.status.setText(q?(q.start===null?'Ⅱ Pausiert: ':'● Aktiv: ')+q.title:'Keine aktive Quest');this.status.disabled=!q;this.status.toggleClass('is-active',!!q);}
+ events(){
+  const d=this.plugin.data;const a=d.active;const sessions=[...d.sessions];if(a?.start!=null&&Date.now()>a.start)sessions.push({...a,id:'active',end:Date.now()});
+  return sessions.map(s=>{
+   const live=s.id==='active';const collision=sessions.some(other=>other!==s&&overlaps(s,other));
+   const color=questColor(d,s.title);
+   return {id:s.id,title:(live?'● ':collision?'⚠ ':'')+s.title,start:new Date(s.start),end:new Date(s.end),backgroundColor:color,borderColor:color,textColor:'#ffffff',classNames:live?['qf-live-event']:collision?['qf-overlap-event']:[],extendedProps:{path:s.path}};
+  });
+ }
+ refresh(){this.updateStatus();this.calendar?.refetchEvents();}
  async onClose(){window.clearInterval(this.interval);this.calendar?.destroy();this.calendar=null;}
 }

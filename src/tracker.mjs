@@ -6,10 +6,73 @@ export function parseQuest(line) {
   return title ? {title,tags} : null;
 }
 export function elapsed(q, now=Date.now()) { return q ? q.elapsed + (q.start===null?0:Math.max(0,now-q.start)) : 0; }
+
+// Time intervals are half-open: [start, end). Adjacent blocks are allowed.
+export function overlaps(a,b){return a.start<b.end && b.start<a.end;}
+export function conflict(sessions,start,end,excludeId=null){
+  return sessions.find(s=>s.id!==excludeId&&overlaps(s,{start,end}))??null;
+}
+export function begin(data,quest,now=Date.now()){
+  if(data.active)throw new Error('Zuerst die aktuelle Quest beenden.');
+  if(conflict(data.sessions,now,Infinity))throw new Error('Ein gespeicherter Zeitblock reicht in die Zukunft. Bitte zuerst im Kalender korrigieren.');
+  data.active={...quest,start:now,elapsed:0};
+  return data.active;
+}
+export function resume(data,now=Date.now()){
+  const q=data.active;if(!q||q.start!==null)return false;
+  if(conflict(data.sessions,now,Infinity))throw new Error('Ein gespeicherter Zeitblock reicht in die Zukunft. Bitte zuerst im Kalender korrigieren.');
+  q.start=now;return true;
+}
 export function pause(data, now=Date.now()) {
   const q=data.active; if (!q || q.start===null) return;
   const end=Math.max(q.start,now);
-  if(end>q.start) data.sessions.push({id:`${q.id}-${q.start}`,title:q.title,tags:q.tags,path:q.path,start:q.start,end});
+  if(end>q.start){
+    const s=makeSession(q,q.start,end);
+    validateInterval(data,s.start,s.end,now,null,true);
+    data.sessions.push(s);
+  }
   q.elapsed+=end-q.start; q.start=null;
+}
+function makeSession(q,start,end){
+  return {id:q.id+'-'+q.start,questId:q.id,title:q.title,tags:q.tags,path:q.path,start,end};
+}
+export function validateInterval(data,start,end,now=Date.now(),excludeId=null,ignoreActive=false){
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)throw new Error('Die Endzeit muss nach der Startzeit liegen.');
+  if(end>now)throw new Error('Die Endzeit darf nicht in der Zukunft liegen.');
+  const other=conflict(data.sessions,start,end,excludeId);
+  if(other)throw new Error('Überschneidung mit „'+other.title+'“. Bitte den anderen Zeitblock zuerst korrigieren.');
+  if(!ignoreActive&&data.active?.start!=null&&overlaps({start,end},{start:data.active.start,end:Infinity}))throw new Error('Überschneidung mit der aktuell laufenden Quest.');
+}
+function ownSession(q,s){return s.questId===q.id||(!s.questId&&typeof s.id==='string'&&s.id.startsWith(q.id+'-'));}
+export function editSession(data,id,start,end,now=Date.now()){
+  const s=data.sessions.find(s=>s.id===id);if(!s)throw new Error('Zeitblock nicht mehr vorhanden.');
+  validateInterval(data,start,end,now,id);
+  if(data.active&&ownSession(data.active,s))data.active.elapsed=Math.max(0,data.active.elapsed+(end-start)-(s.end-s.start));
+  s.start=start;s.end=end;return s;
+}
+export function deleteSession(data,id){
+  const i=data.sessions.findIndex(s=>s.id===id);if(i<0)throw new Error('Zeitblock nicht mehr vorhanden.');
+  const s=data.sessions[i];
+  if(data.active&&ownSession(data.active,s))data.active.elapsed=Math.max(0,data.active.elapsed-(s.end-s.start));
+  data.sessions.splice(i,1);
+}
+export function finishEdited(data,id,originalStart,start,end,now=Date.now()){
+  const q=data.active;
+  if(!q||q.id!==id||q.start!==originalStart)throw new Error('Die aktive Quest hat sich geändert. Bitte Kalender erneut öffnen.');
+  validateInterval(data,start,end,now,null,true);
+  data.sessions.push(makeSession(q,start,end));data.active=null;
+}
+export function discardActive(data,id,originalStart){
+  const q=data.active;if(!q||q.id!==id||q.start!==originalStart)throw new Error('Die aktive Quest hat sich geändert.');
+  data.active=null;
+}
+const palette=['#356da8','#367e62','#985ca1','#ad6b30','#ad4e61','#287f88','#7768bd','#657d32','#a35391','#567c9a','#9a683b','#5065aa','#27776f','#885c50','#a3463e','#676c85'];
+export function questColor(data,title){
+  const key='quest:'+String(title).trim().toLowerCase();
+  if(!data.questColors||typeof data.questColors!=='object'||Array.isArray(data.questColors))data.questColors={};
+  if(Object.hasOwn(data.questColors,key))return data.questColors[key];
+  const used=new Set(Object.values(data.questColors));
+  const color=palette.find(c=>!used.has(c))??('hsl('+Math.round(Object.keys(data.questColors).length*137.508%360)+' 54% 37%)');
+  data.questColors[key]=color;return color;
 }
 export function format(ms) {const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');}

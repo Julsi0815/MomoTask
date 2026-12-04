@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 – Zeitkorrekturen und aktive Quest
+- Kalenderblöcke per Klick bearbeiten oder löschen, auch laufende Blöcke korrigieren und beenden.
+- Farben pro Aufgabenbezeichnung; bestehende Überschneidungen markieren und neue verhindern.
+- Aktive/pausierte Quest in Statusleiste, Kalender und Editor anzeigen; Start- und Fortsetzungslogik absichern.
+- GIF und bisheriges Datenformat bleiben erhalten; zusätzliche Logiktests.
+
 ## 0.1.2 – Ambient-GIF
 - Optionales lokales GIF im Fokusfenster (unten rechts, weich ausgeblendete Ränder).
 - Kleiner GIF-An/Aus-Schalter; Auswahl bleibt in den Plugin-Daten erhalten.
