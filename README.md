@@ -4,7 +4,7 @@
 
 [![Build and test](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml/badge.svg)](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml)
 
-**Status: 0.2.1 – kompakte Kalenderansicht.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
+**Status: 0.3.0 – Stoppuhr-Erinnerung, optionale Zeitschätzung und GIF-Einstellungen.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
 
 Quest Focus verbindet Markdown-Aufgaben mit einer Stoppuhr, einem abgedunkelten Fokusfenster und einem eigenständigen FullCalendar-Kalender. Kein externer Kalenderdienst erforderlich.
 
@@ -29,9 +29,15 @@ Im Editor den ▶-Button verwenden oder den Cursor in die Zeile setzen und den B
 
 Alternativ nach erfolgreichem CI-Build das Artefakt quest-focus-plugin unter [Actions](https://github.com/Julsi0815/Quest-Focus/actions) herunterladen und entpacken.
 
+## Stoppuhr-Erinnerung und Zeitschätzung
+
+Standardmäßig fragt Quest Focus nach zwei Stunden ununterbrochener Laufzeit und beim nächsten Obsidian-Start mit laufender Quest nach. Weiterarbeiten, Pausieren oder Endzeit korrigieren stehen zur Wahl. Die Erinnerung ist in Einstellungen → Community-Plugins → Quest Focus einstellbar bzw. abschaltbar. Sie verändert niemals selbstständig Arbeitszeiten; bei geschlossenem Obsidian ist keine Meldung möglich.
+
+Eine Schätzung kann optional in die Markdown-Aufgabe geschrieben werden: `- [ ] Literatur recherchieren #Quest [estimate:: 2h 30m]`. Auch `90m`, `1,5h` und `2h` sind möglich. Der Fokusmodus zeigt den Fortschritt der aktuellen Sitzung einschließlich ihrer bisherigen Arbeitsblöcke, ohne Pausenzeiten. Nach Sitzungsende beginnt eine neue Sitzung bei null; die Schätzung ist kein Limit. Ohne Schätzung bleibt die Anzeige unverändert.
+
 ## Optionales Ambient-GIF
 
-Eine eigene animierte GIF-Datei als `ambient.gif` im Plugin-Ordner `.obsidian/plugins/quest-focus/` ablegen (bei abweichendem Konfigurationsordner entsprechend anpassen). Sie erscheint unten rechts im Fokusfenster mit transparent auslaufenden Rändern. Oben links schaltet der kleine GIF-Button die Animation an oder aus. Die Einstellung wird lokal gespeichert. Ohne Datei bleibt die Quest-Funktion unverändert; GIF laden versucht die lokale Datei erneut zu laden. Das GIF kann ausgetauscht werden. Es ist nicht Teil des Build-Artefakts oder des Repositorys; nur eigene oder rechtmäßig nutzbare Medien verwenden.
+Eine eigene animierte GIF-Datei als `ambient.gif` im Plugin-Ordner `.obsidian/plugins/quest-focus/` ablegen (bei abweichendem Konfigurationsordner entsprechend anpassen). Standardmäßig erscheint sie unten rechts im Fokusfenster mit transparent auslaufenden Rändern. Position, Größe, Deckkraft und Ausblendstärke lassen sich über das kleine Zahnrad im Fokusfenster oder in den Quest-Focus-Einstellungen ändern. Standardwerte können wiederhergestellt werden. Oben links schaltet der kleine GIF-Button die Animation an oder aus. Die Einstellung wird lokal gespeichert. Ohne Datei bleibt die Quest-Funktion unverändert; GIF laden versucht die lokale Datei erneut zu laden. Das GIF kann ausgetauscht werden. Es ist nicht Teil des Build-Artefakts oder des Repositorys; nur eigene oder rechtmäßig nutzbare Medien verwenden.
 
 ## Kalenderansicht
 

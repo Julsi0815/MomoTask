@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 – Schlanker Fokusmodus
+- Einstellbare Erinnerung an laufende Stoppuhren, auch beim Neustart; keine automatische Änderung der Arbeitszeit.
+- Optionale Markdown-Zeitschätzung `[estimate:: 2h 30m]` mit Fortschritt im Fokusmodus der aktuellen Sitzung.
+- Individuelle GIF-Position, Größe, Deckkraft und weiche Ränder, mit Standardwerten und lokal gespeicherten Einstellungen.
+- Keine zusätzlichen Bibliotheken, keine Statistik, kein Export und keine weitere Aufgabenverwaltung.
+
 ## 0.2.1 – Kalenderansicht
 - Tagesansicht als Standard; automatische Zeitfenster für Tag und Woche mit einer Stunde Randzeit und mindestens vier Stunden Anzeige.
 - Schalter für vollständige 24-Stunden-Ansicht, lesbarere kurze Blöcke, kompakte Werkzeugleiste und Farbanpassung an Obsidian.

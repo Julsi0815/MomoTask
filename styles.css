@@ -137,3 +137,19 @@
 .qf-calendar .fc-timegrid-now-indicator-line { border-color:var(--interactive-accent); }
 .qf-calendar .fc-timegrid-now-indicator-arrow { border-top-color:transparent; border-bottom-color:transparent; border-left-color:var(--interactive-accent); border-right-color:var(--interactive-accent); }
 @media (max-width:650px){ .qf-calendar { padding:8px; gap:8px; } .qf-calendar .fc-toolbar.fc-header-toolbar { justify-content:center; } .qf-calendar-range { margin-inline-start:0; } }
+
+/* Optional estimated duration and compact GIF settings. */
+.qf-modal .qf-ambient-settings { position:absolute; top:16px; left:108px; z-index:3; font-size:1rem; padding:4px 8px; background:var(--background-secondary); color:var(--text-muted); }
+.qf-modal .qf-ambient-gif { width:var(--qf-ambient-size,46%); max-height:75%; opacity:var(--qf-ambient-opacity,.46); object-position:center; }
+.qf-modal .qf-ambient-gif[data-position="bottom-right"] { right:0; bottom:0; top:auto; left:auto; }
+.qf-modal .qf-ambient-gif[data-position="bottom-left"] { left:0; bottom:0; top:auto; right:auto; }
+.qf-modal .qf-ambient-gif[data-position="top-right"] { right:0; top:0; bottom:auto; left:auto; }
+.qf-modal .qf-ambient-gif[data-position="top-left"] { left:0; top:0; bottom:auto; right:auto; }
+.qf-modal .qf-ambient-gif[data-position="center"] { top:50%; left:50%; bottom:auto; right:auto; transform:translate(-50%,-50%); }
+.qf-modal .modal-content > h1,.qf-modal .qf-timer { text-shadow:0 0 12px var(--background-primary),0 0 4px var(--background-primary); }
+.qf-estimate { width:min(340px,90%); display:flex; flex-direction:column; gap:7px; }
+.qf-estimate-track { width:100%; height:6px; border-radius:99px; overflow:hidden; background:var(--background-modifier-border); }
+.qf-estimate-fill { height:100%; width:0; background:var(--interactive-accent); border-radius:99px; }
+.qf-estimate-label { color:var(--text-muted); font-size:var(--font-ui-small); font-variant-numeric:tabular-nums; }
+.qf-estimate-over .qf-estimate-fill { background:var(--text-warning,var(--interactive-accent)); }
+@media (max-width:700px),(max-height:500px){ .qf-modal .qf-ambient-gif { width:min(var(--qf-ambient-size,46%),75%); max-height:50%; } }

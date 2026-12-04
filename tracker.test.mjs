@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {parseQuest,pause,elapsed,format,begin,resume,editSession,deleteSession,finishEdited,discardActive,questColor,overlaps,calendarWindow,calendarTotals} from './src/tracker.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseQuest,pause,elapsed,format,begin,resume,editSession,deleteSession,finishEdited,discardActive,questColor,overlaps,calendarWindow,calendarTotals,parseEstimate,reminderDue,estimateProgress,ambientSettings} from './src/tracker.mjs';
 test('Quest syntax',()=>{assert.deepEqual(parseQuest('- [ ] Protokoll schreiben. #Quest #Studium'),{title:'Protokoll schreiben.',tags:['Studium']});for(const x of ['- [x] A #Quest','- [ ] A #Questing','- [ ] A #Quest/abc','- [ ] A'])assert.equal(parseQuest(x),null);});
 test('Pause separates work blocks',()=>{const d={active:{id:'a',title:'A',tags:[],path:'A.md',start:1000,elapsed:0},sessions:[]};pause(d,61000);assert.equal(elapsed(d.active,91000),60000);d.active.start=91000;pause(d,151000);assert.equal(d.sessions.length,2);assert.equal(elapsed(d.active),120000);assert.equal(format(elapsed(d.active)),'00:02:00');});
 
@@ -27,4 +27,33 @@ test('Calendar keeps midnight and late work visible',()=>{
 test('Visible totals clip to selected period and count overlaps only once',()=>{
  const rows=[{start:local(3,23),end:local(4,2)},{start:local(4,1),end:local(4,3)},{start:local(4,5),end:local(4,6)}];
  assert.deepEqual(calendarTotals(rows,local(4,0),local(5,0)),{total:4*3600000,count:3});
+});
+
+test('Optional estimates are parsed without changing the quest title or tags',()=>{
+ assert.deepEqual(parseQuest('- [ ] Literatur #Quest #Studium [estimate:: 2h 30m]'),{title:'Literatur',tags:['Studium'],estimateMs:9000000});
+ assert.equal(parseEstimate('90m'),5400000);assert.equal(parseEstimate('1,5h'),5400000);
+ for(const x of ['','0h','-1h','soon','1h 2h'])assert.equal(parseEstimate(x),null);
+ assert.deepEqual(parseQuest('- [ ] A #Quest'),{title:'A',tags:[]});
+ assert.equal(parseQuest('- [ ] A #Quest [estimate:: unknown]').estimateMs,undefined);
+});
+test('Reminder triggers only for running quests and honors interval, snooze and off',()=>{
+ const q={start:1000,elapsed:0};
+ assert.equal(reminderDue(q,120,1000+7199999),false);
+ assert.equal(reminderDue(q,120,1000+7200000),true);
+ assert.equal(reminderDue({...q,reminderAt:8000000},120,8000001),false);
+ assert.equal(reminderDue({...q,start:null},120,99999999,true),false);
+ assert.equal(reminderDue(q,0,99999999,true),false);
+ assert.equal(reminderDue(q,120,1001,true),true);
+});
+test('Estimate uses current session elapsed excluding pauses and does not cap overtime',()=>{
+ const q={start:1000,elapsed:60000,estimateMs:120000};
+ assert.deepEqual(estimateProgress(q,61000),{target:120000,actual:120000,percent:100,remaining:0});
+ assert.equal(estimateProgress({...q,start:null},99999999).percent,50);
+ assert.equal(estimateProgress(q,121000).percent,150);
+ assert.equal(estimateProgress({start:0,elapsed:0}),null);
+});
+test('Ambient options have safe defaults and clamp persisted values',()=>{
+ assert.deepEqual(ambientSettings(),{position:'bottom-right',size:46,opacity:46,fade:60});
+ assert.deepEqual(ambientSettings({position:'bad',size:500,opacity:-1,fade:0}),{position:'bottom-right',size:100,opacity:5,fade:0});
+ assert.equal(ambientSettings({position:'center'}).position,'center');
 });

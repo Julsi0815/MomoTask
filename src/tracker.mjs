@@ -2,8 +2,11 @@ export function parseQuest(line) {
   const match = /^\s*[-+*]\s+\[ \]\s+(.+)$/.exec(line);
   if (!match || !/(^|\s)#Quest(?=\s|$)/.test(match[1])) return null;
   const tags = [...match[1].matchAll(/(?:^|\s)#([\p{L}\p{N}_/-]+)/gu)].map(m=>m[1]).filter(t=>t!=='Quest');
-  const title = match[1].replace(/(?:^|\s)#[\p{L}\p{N}_/-]+/gu,'').trim();
-  return title ? {title,tags} : null;
+  const estimate=match[1].match(/\[estimate::\s*([^\]]+)\]/i);
+  const estimateMs=estimate?parseEstimate(estimate[1]):null;
+  const text=estimateMs?match[1].replace(estimate[0],''):match[1];
+  const title = text.replace(/(?:^|\s)#[\p{L}\p{N}_/-]+/gu,'').trim();
+  return title ? {title,tags,...(estimateMs?{estimateMs}:{})} : null;
 }
 export function elapsed(q, now=Date.now()) { return q ? q.elapsed + (q.start===null?0:Math.max(0,now-q.start)) : 0; }
 
@@ -106,4 +109,32 @@ export function calendarTotals(sessions,from,to){
   let total=0,end=-Infinity;
   for(const b of blocks){total+=Math.max(0,b.end-Math.max(b.start,end));end=Math.max(end,b.end);}
   return {total,count:blocks.length};
+}
+
+export function parseEstimate(value){
+  const m=/^(?:(\d+(?:[.,]\d+)?)\s*h\s*)?(?:(\d+(?:[.,]\d+)?)\s*m(?:in)?\s*)?$/i.exec(String(value).trim());
+  if(!m||(!m[1]&&!m[2]))return null;
+  const n=x=>Number((x??'0').replace(',','.'));
+  const ms=Math.round((n(m[1])*60+n(m[2]))*60000);
+  return Number.isSafeInteger(ms)&&ms>0?ms:null;
+}
+export function reminderDue(q,minutes,now=Date.now(),startup=false){
+  if(!q||!Number.isFinite(q.start)||!Number.isFinite(minutes)||minutes<=0)return false;
+  if(startup)return true;
+  return now-Math.max(q.start,Number.isFinite(q.reminderAt)?q.reminderAt:q.start)>=minutes*60000;
+}
+export function estimateProgress(q,now=Date.now()){
+  const target=q?.estimateMs;
+  if(!Number.isFinite(target)||target<=0)return null;
+  const actual=elapsed(q,now);
+  return {target,actual,percent:Math.round(actual/target*100),remaining:target-actual};
+}
+export function ambientSettings(value={}){
+  const number=(v,fallback,min,max)=>typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
+  return {
+    position:['bottom-right','bottom-left','top-right','top-left','center'].includes(value?.position)?value.position:'bottom-right',
+    size:number(value?.size,46,15,100),
+    opacity:number(value?.opacity,46,5,100),
+    fade:number(value?.fade,60,0,100)
+  };
 }

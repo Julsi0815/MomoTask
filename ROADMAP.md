@@ -1,19 +1,14 @@
 # Quest Focus – Roadmap
 
-## Priorität 1: MVP validieren
-- [x] GitHub Actions: erster erfolgreicher Build
-- [ ] Plugin im separaten Obsidian-Test-Vault installieren
-- [ ] Quest-Start, Pause, Fortsetzen, Minimieren und Abschluss prüfen
-- [ ] Kalenderblöcke, Neustart und lokale Datenspeicherung prüfen
+## Aktueller Fokus
+- [x] Erfolgreicher GitHub-Build und erster Obsidian-Praxistest
+- [ ] Zeitblöcke, Neustart und lokale Datenspeicherung vollständig prüfen
+- [ ] Kalenderkorrekturen, Farben, Startsperre und kompakte Kalenderansicht im Alltag prüfen
+- [ ] 0.3.0: Stoppuhr-Erinnerung, optionale Zeitschätzung und individuelle GIF-Einstellungen praktisch testen
 
-## Priorität 2: Kalender
-- [ ] Zeitblöcke bearbeiten/löschen (0.2.0 implementiert, Praxistest offen)
-- [ ] Manuelle neue Zeitblöcke erstellen
-- [ ] Automatische Quest-Farben (0.2.0 implementiert, Praxistest offen)
-- [ ] Optional: Kategorien und Farben konfigurieren
-- [ ] Kalenderfilter und Statistik
-- [ ] CSV-Export
+## Bewusst zurückgestellt
+Statistik, CSV-Export, weitere Kalenderfilter, manuelle Erstellung neuer Zeitblöcke und Gesamtzeit neben jeder Aufgabe gehören derzeit nicht zum gewünschten Funktionsumfang.
 
-## Priorität 3: Veröffentlichung
+## Veröffentlichung
 - [ ] Installationsanleitung und Lizenz festlegen
-- [ ] Release-Workflow und erste getestete Version
+- [ ] Erste getestete Release-Version
