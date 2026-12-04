@@ -76,3 +76,34 @@ export function questColor(data,title){
   data.questColors[key]=color;return color;
 }
 export function format(ms) {const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');}
+
+// Visible clock-hour bounds, including overnight work, in local calendar time.
+export function calendarWindow(sessions,from,to){
+  let first=24,last=0;
+  const minuteOfDay=d=>d.getHours()*60+d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/60000;
+  for(const s of sessions){
+    const start=Math.max(from,s.start),end=Math.min(to,s.end);
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end)continue;
+    const day=new Date(start);day.setHours(0,0,0,0);
+    while(day.getTime()<end){
+      const next=new Date(day);next.setDate(next.getDate()+1);next.setHours(0,0,0,0);
+      const a=Math.max(start,day.getTime()),b=Math.min(end,next.getTime());
+      if(a<b){
+        first=Math.min(first,minuteOfDay(new Date(a))/60);
+        last=Math.max(last,b===next.getTime()?24:minuteOfDay(new Date(b))/60);
+      }
+      day.setTime(next.getTime());
+    }
+  }
+  if(first===24)return {min:8,max:18,empty:true};
+  let min=Math.max(0,Math.floor(first)-1),max=Math.min(24,Math.ceil(last)+1);
+  while(max-min<4){if(min>0)min--;else if(max<24)max++;else break;}
+  return {min,max,empty:false};
+}
+export function calendarTotals(sessions,from,to){
+  const blocks=sessions.map(s=>({start:Math.max(s.start,from),end:Math.min(s.end,to)}))
+    .filter(s=>Number.isFinite(s.start)&&Number.isFinite(s.end)&&s.start<s.end).sort((a,b)=>a.start-b.start);
+  let total=0,end=-Infinity;
+  for(const b of blocks){total+=Math.max(0,b.end-Math.max(b.start,end));end=Math.max(end,b.end);}
+  return {total,count:blocks.length};
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 – Kalenderansicht
+- Tagesansicht als Standard; automatische Zeitfenster für Tag und Woche mit einer Stunde Randzeit und mindestens vier Stunden Anzeige.
+- Schalter für vollständige 24-Stunden-Ansicht, lesbarere kurze Blöcke, kompakte Werkzeugleiste und Farbanpassung an Obsidian.
+- Erfasste Zeit und Blockanzahl im gewählten Zeitraum; überlappende Zeit wird einmal gezählt.
+- Keine Änderungen an Zeitmessung, gespeicherten Arbeitszeiten, GIF oder Bearbeitungslogik.
+
 ## 0.2.0 – Zeitkorrekturen und aktive Quest
 - Kalenderblöcke per Klick bearbeiten oder löschen, auch laufende Blöcke korrigieren und beenden.
 - Farben pro Aufgabenbezeichnung; bestehende Überschneidungen markieren und neue verhindern.

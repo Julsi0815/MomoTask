@@ -5,7 +5,7 @@ import {Calendar} from '@fullcalendar/core';
 import deLocale from '@fullcalendar/core/locales/de';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import dayGridPlugin from '@fullcalendar/daygrid';
-import {parseQuest,elapsed,pause,format,begin,resume,conflict,overlaps,editSession,deleteSession,finishEdited,discardActive,questColor} from './tracker.mjs';
+import {parseQuest,elapsed,pause,format,begin,resume,conflict,overlaps,editSession,deleteSession,finishEdited,discardActive,questColor,calendarWindow,calendarTotals} from './tracker.mjs';
 const VIEW='quest-focus-calendar';
 const questRefresh=StateEffect.define<void>();
 export default class QuestPlugin extends Plugin {
@@ -154,30 +154,72 @@ class TimeEditor extends Modal{
  onClose(){this.contentEl.empty();}
 }
 class QuestCalendar extends ItemView {
- calendar:Calendar|null=null; interval=0; status!:HTMLButtonElement;
+ calendar:Calendar|null=null; interval=0; status!:HTMLButtonElement; rangeToggle!:HTMLButtonElement; summary!:HTMLElement;
+ focused=true; appliedMin=-1; appliedMax=-1; viewKey='';
  constructor(leaf:WorkspaceLeaf,readonly plugin:QuestPlugin){super(leaf);}
  getViewType(){return VIEW;}getDisplayText(){return 'Quest-Kalender';}getIcon(){return 'calendar-days';}
  async onOpen(){
   this.contentEl.empty();this.contentEl.addClass('qf-calendar');
-  this.status=this.contentEl.createEl('button',{cls:'qf-calendar-status'});this.status.onclick=()=>this.plugin.showFocus();this.updateStatus();
-  const host=this.contentEl.createDiv();
-  this.calendar=new Calendar(host,{plugins:[timeGridPlugin,dayGridPlugin],locale:deLocale,firstDay:1,initialView:'timeGridWeek',headerToolbar:{left:'prev,next today',center:'title',right:'timeGridDay,timeGridWeek,dayGridMonth'},allDaySlot:false,nowIndicator:true,height:'auto',scrollTime:'08:00:00',slotEventOverlap:false,slotLabelFormat:{hour:'2-digit',minute:'2-digit',hour12:false},eventTimeFormat:{hour:'2-digit',minute:'2-digit',hour12:false},events:(_info,success)=>success(this.events()),eventClick:info=>{
-   const d=this.plugin.data;
-   if(info.event.id==='active'){
-    const q=d.active;if(q&&q.start!==null)new TimeEditor(this.plugin,{...q,end:Date.now()},{id:q.id,start:q.start}).open();
-   }else{const entry=d.sessions.find(s=>s.id===info.event.id);if(entry)new TimeEditor(this.plugin,{...entry}).open();}
-  }});
-  this.calendar.render();this.interval=window.setInterval(()=>{this.refresh();},15000);
+  const bar=this.contentEl.createDiv({cls:'qf-calendar-bar'});
+  this.status=bar.createEl('button',{cls:'qf-calendar-status'});this.status.onclick=()=>this.plugin.showFocus();this.updateStatus();
+  this.summary=bar.createDiv({cls:'qf-calendar-summary'});
+  this.rangeToggle=bar.createEl('button',{cls:'qf-calendar-range',attr:{type:'button'}});
+  this.rangeToggle.onclick=()=>{this.focused=!this.focused;this.updateRange(true);};
+  const host=this.contentEl.createDiv({cls:'qf-calendar-host'});
+  this.calendar=new Calendar(host,{
+   plugins:[timeGridPlugin,dayGridPlugin],locale:deLocale,firstDay:1,initialView:'timeGridDay',
+   headerToolbar:{left:'prev,next today',center:'title',right:'timeGridDay,timeGridWeek,dayGridMonth'},
+   allDaySlot:false,nowIndicator:true,height:'100%',expandRows:true,scrollTime:'08:00:00',scrollTimeReset:false,
+   slotMinTime:'08:00:00',slotMaxTime:'18:00:00',slotDuration:'00:15:00',slotLabelInterval:'01:00:00',
+   slotEventOverlap:false,eventMinHeight:24,eventShortHeight:36,dayMaxEvents:true,
+   slotLabelFormat:{hour:'2-digit',minute:'2-digit',hour12:false},
+   eventTimeFormat:{hour:'2-digit',minute:'2-digit',hour12:false},
+   datesSet:()=>queueMicrotask(()=>this.updateRange()),
+   events:(_info,success)=>success(this.events()),
+   eventDidMount:info=>{
+    const p=info.event.extendedProps;
+    info.el.title=p.originalTitle+'\n'+new Date(p.start).toLocaleString('de-DE')+' – '+new Date(p.end).toLocaleString('de-DE')+'\nDauer: '+format(p.end-p.start)+'\nKlicken zum Bearbeiten';
+   },
+   eventClick:info=>{
+    const d=this.plugin.data;
+    if(info.event.id==='active'){
+     const q=d.active;if(q&&q.start!==null)new TimeEditor(this.plugin,{...q,end:Date.now()},{id:q.id,start:q.start}).open();
+    }else{const entry=d.sessions.find(s=>s.id===info.event.id);if(entry)new TimeEditor(this.plugin,{...entry}).open();}
+   }
+  });
+  this.calendar.render();this.updateRange();this.interval=window.setInterval(()=>this.refresh(),15000);
  }
- updateStatus(){const q=this.plugin.data.active;if(!this.status)return;this.status.setText(q?(q.start===null?'Ⅱ Pausiert: ':'● Aktiv: ')+q.title:'Keine aktive Quest');this.status.disabled=!q;this.status.toggleClass('is-active',!!q);}
+ updateStatus(){const q=this.plugin.data.active;if(!this.status)return;const label=q?(q.start===null?'Ⅱ Pausiert: ':'● Aktiv: ')+q.title:'Keine aktive Quest';this.status.setText(label);this.status.title=label;this.status.disabled=!q;this.status.toggleClass('is-active',!!q);}
+ sessions(){const d=this.plugin.data,a=d.active,now=Date.now();const sessions=[...d.sessions];if(a?.start!=null&&now>a.start)sessions.push({...a,id:'active',end:now});return sessions;}
+ updateRange(forceScroll=false){
+  const cal=this.calendar;if(!cal)return;
+  const view=cal.view,from=view.currentStart.getTime(),to=view.currentEnd.getTime(),isGrid=view.type.startsWith('timeGrid');
+  const sessions=this.sessions(),window=calendarWindow(sessions,from,to),totals=calendarTotals(sessions,from,to);
+  const mins=Math.floor(totals.total/60000),duration=totals.total>0&&mins===0?'< 1 min':Math.floor(mins/60)+' h '+String(mins%60).padStart(2,'0')+' min';
+  this.summary.setText(duration+' · '+totals.count+(totals.count===1?' Block':' Blöcke'));
+  this.summary.title='Erfasste Zeit im gewählten Zeitraum; Überschneidungen werden nur einmal gezählt.';
+  this.rangeToggle.hidden=!isGrid;
+  if(!isGrid){this.viewKey=view.type+':'+from;return;}
+  const key=view.type+':'+from,changedView=key!==this.viewKey;this.viewKey=key;
+  const min=this.focused?window.min:0,max=this.focused?window.max:24;
+  const clock=(h:number)=>String(h).padStart(2,'0')+':00:00';
+  this.rangeToggle.setText(this.focused?'24 Stunden anzeigen':'Belegte Zeiten anzeigen');
+  this.rangeToggle.title=this.focused?'Zeitfenster '+clock(min).slice(0,5)+'–'+clock(max).slice(0,5)+'; ganzer Tag per Klick':'Auf belegte Stunden mit Randzeit fokussieren';
+  this.rangeToggle.setAttribute('aria-pressed',String(this.focused));
+  if(min!==this.appliedMin||max!==this.appliedMax){
+   this.appliedMin=min;this.appliedMax=max;
+   cal.batchRendering(()=>{cal.setOption('slotMinTime',clock(min));cal.setOption('slotMaxTime',clock(max));});
+  }
+  if(changedView||forceScroll)cal.scrollToTime(clock(this.focused?min:window.min));
+ }
  events(){
-  const d=this.plugin.data;const a=d.active;const sessions=[...d.sessions];if(a?.start!=null&&Date.now()>a.start)sessions.push({...a,id:'active',end:Date.now()});
+  const d=this.plugin.data,sessions=this.sessions();
   return sessions.map(s=>{
    const live=s.id==='active';const collision=sessions.some(other=>other!==s&&overlaps(s,other));
    const color=questColor(d,s.title);
-   return {id:s.id,title:(live?'● ':collision?'⚠ ':'')+s.title,start:new Date(s.start),end:new Date(s.end),backgroundColor:color,borderColor:color,textColor:'#ffffff',classNames:live?['qf-live-event']:collision?['qf-overlap-event']:[],extendedProps:{path:s.path}};
+   return {id:s.id,title:(live?'● ':collision?'⚠ ':'')+s.title,start:new Date(s.start),end:new Date(s.end),backgroundColor:color,borderColor:color,textColor:'#ffffff',classNames:live?['qf-live-event']:collision?['qf-overlap-event']:[],extendedProps:{path:s.path,originalTitle:s.title,start:s.start,end:s.end}};
   });
  }
- refresh(){this.updateStatus();this.calendar?.refetchEvents();}
+ refresh(){this.updateStatus();this.updateRange();this.calendar?.refetchEvents();}
  async onClose(){window.clearInterval(this.interval);this.calendar?.destroy();this.calendar=null;}
 }

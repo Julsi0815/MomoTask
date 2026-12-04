@@ -4,7 +4,7 @@
 
 [![Build and test](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml/badge.svg)](https://github.com/Julsi0815/Quest-Focus/actions/workflows/build.yml)
 
-**Status: 0.2.0 – Kalenderkorrekturen und aktive Quest.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
+**Status: 0.2.1 – kompakte Kalenderansicht.** Version 0.1.0: CI erfolgreich, 8 von 10 Praxistests bestanden; zwei Prüfungen stehen aus. Die neuen Oberflächenänderungen müssen noch in Obsidian geprüft werden.
 
 Quest Focus verbindet Markdown-Aufgaben mit einer Stoppuhr, einem abgedunkelten Fokusfenster und einem eigenständigen FullCalendar-Kalender. Kein externer Kalenderdienst erforderlich.
 
@@ -32,6 +32,10 @@ Alternativ nach erfolgreichem CI-Build das Artefakt quest-focus-plugin unter [Ac
 ## Optionales Ambient-GIF
 
 Eine eigene animierte GIF-Datei als `ambient.gif` im Plugin-Ordner `.obsidian/plugins/quest-focus/` ablegen (bei abweichendem Konfigurationsordner entsprechend anpassen). Sie erscheint unten rechts im Fokusfenster mit transparent auslaufenden Rändern. Oben links schaltet der kleine GIF-Button die Animation an oder aus. Die Einstellung wird lokal gespeichert. Ohne Datei bleibt die Quest-Funktion unverändert; GIF laden versucht die lokale Datei erneut zu laden. Das GIF kann ausgetauscht werden. Es ist nicht Teil des Build-Artefakts oder des Repositorys; nur eigene oder rechtmäßig nutzbare Medien verwenden.
+
+## Kalenderansicht
+
+Der Kalender öffnet standardmäßig den heutigen Tag. Tages- und Wochenansicht zeigen die belegten Uhrzeiten des gewählten Zeitraums mit jeweils etwa einer Stunde Randzeit, mindestens vier Stunden; ohne Einträge 08:00–18:00. Nachts erfasste Blöcke bleiben sichtbar. Mit **24 Stunden anzeigen** lässt sich jederzeit die vollständige Zeitachse einblenden; die Monatsansicht bleibt unverändert verfügbar. Die Kopfzeile zeigt die erfasste Zeit und Blockanzahl (Überschneidungen werden bei der Zeit nur einmal gezählt). Kurze Blöcke haben eine Mindesthöhe für bessere Lesbarkeit; exakte Zeiten stehen im Tooltip und Bearbeitungsfenster.
 
 ## Zeitblöcke korrigieren
 

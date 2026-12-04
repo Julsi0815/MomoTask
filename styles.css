@@ -106,3 +106,34 @@
 .qf-time-field input { max-width:100%; }
 .qf-time-message { color:var(--text-error); font-size:var(--font-ui-small); min-height:1em; }
 .qf-time-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+
+/* Calendar: compact toolbar, readable time grid, theme-aware surfaces. */
+.qf-calendar { display:flex; flex-direction:column; gap:12px; height:100%; min-height:0; box-sizing:border-box; overflow:hidden; padding:12px 16px; }
+.qf-calendar-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; flex:0 0 auto; }
+.qf-calendar .qf-calendar-status { margin:0; min-width:0; max-width:100%; }
+.qf-calendar-summary { font-size:var(--font-ui-small); color:var(--text-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.qf-calendar-range { margin-inline-start:auto; font-size:var(--font-ui-small); }
+.qf-calendar-range[hidden] { display:none !important; }
+.qf-calendar-host { flex:1 1 0; min-height:0; min-width:0; overflow:hidden; }
+.qf-calendar .fc { --fc-border-color:var(--background-modifier-border); --fc-today-bg-color:transparent; --fc-neutral-bg-color:var(--background-secondary); font-size:var(--font-ui-small); }
+.qf-calendar .fc-toolbar.fc-header-toolbar { margin-bottom:12px; gap:10px; flex-wrap:wrap; }
+.qf-calendar .fc-toolbar-title { font-size:clamp(1rem, 2vw, 1.4rem); font-weight:650; }
+.qf-calendar .fc-button { border-radius:6px; font-size:var(--font-ui-small); padding:5px 10px; box-shadow:none; }
+.qf-calendar .fc-button-primary:not(:disabled).fc-button-active { color:var(--text-on-accent); }
+.qf-calendar .fc-scrollgrid { border-radius:8px; overflow:hidden; }
+.qf-calendar .fc-col-header-cell { background:var(--background-secondary); }
+.qf-calendar .fc-col-header-cell-cushion { color:var(--text-normal); font-weight:600; padding:8px 4px; text-decoration:none; }
+.qf-calendar .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion { color:var(--text-accent); }
+.qf-calendar .fc-timegrid-slot { height:30px; }
+.qf-calendar .fc-timegrid-slot-minor { border-top-style:dotted; opacity:.65; }
+.qf-calendar .fc-timegrid-slot-label-cushion { color:var(--text-muted); font-variant-numeric:tabular-nums; padding:0 8px; }
+.qf-calendar .fc-timegrid-event { border-radius:5px; box-shadow:none; }
+.qf-calendar .fc-timegrid-event .fc-event-main { padding:2px 5px; overflow:hidden; font-size:12px; line-height:1.35; }
+.qf-calendar .fc-timegrid-event .fc-event-time { font-variant-numeric:tabular-nums; font-weight:600; }
+.qf-calendar .fc-timegrid-event .fc-event-title { overflow:hidden; text-overflow:ellipsis; }
+.qf-calendar .fc-timegrid-event-short .fc-event-main-frame { overflow:hidden; }
+.qf-calendar .fc-timegrid-event-short .fc-event-title { white-space:nowrap; }
+.qf-calendar .fc-event:hover { filter:brightness(1.09); }
+.qf-calendar .fc-timegrid-now-indicator-line { border-color:var(--interactive-accent); }
+.qf-calendar .fc-timegrid-now-indicator-arrow { border-top-color:transparent; border-bottom-color:transparent; border-left-color:var(--interactive-accent); border-right-color:var(--interactive-accent); }
+@media (max-width:650px){ .qf-calendar { padding:8px; gap:8px; } .qf-calendar .fc-toolbar.fc-header-toolbar { justify-content:center; } .qf-calendar-range { margin-inline-start:0; } }
