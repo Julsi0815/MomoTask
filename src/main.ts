@@ -106,7 +106,6 @@ function makeEditorExtension(plugin:MomoTaskPlugin){
    eq(other:StartWidget){return this.line===other.line&&this.text===other.text&&this.mode===other.mode;}
    toDOM(view:EditorView){
     // CodeMirror expects a detached element in the editor's document; Window.createEl is not in the Obsidian 1.8.7 API.
-    // eslint-disable-next-line obsidianmd/prefer-create-el -- native detached DOM construction supports the minimum app version.
     const b=view.dom.ownerDocument.createElement('button');b.className='qf-start'+(this.mode==='blocked'?' qf-blocked':'');
     b.textContent=this.mode==='running'?t('● Aktiv'):this.mode==='paused'?t('Ⅱ Pausiert'):'▶';
     b.title=this.mode==='blocked'?t('Erst die aktive Quest beenden'):this.mode==='idle'?t('Quest starten'):t('Aktive Quest anzeigen');
