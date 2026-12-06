@@ -30,5 +30,6 @@
     "obsidian": {
       "optional": true
     }
-  }
+  },
+  "license": "MIT"
 }

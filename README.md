@@ -47,6 +47,6 @@ npm test
 npm run build
 ```
 
-FullCalendar and Preact are MIT-licensed. Their license notices are collected during the build and included in `main.js` and `THIRD_PARTY_LICENSES.txt`. Obsidian and CodeMirror APIs are provided by the host. The project's own license is pending maintainer approval.
+FullCalendar and Preact are MIT-licensed. Their license notices are collected during the build and included in `main.js` and `THIRD_PARTY_LICENSES.txt`. Obsidian and CodeMirror APIs are provided by the host. MOMOTASK is released under the [MIT License](LICENSE).
 
 Independent community project; not affiliated with Obsidian.

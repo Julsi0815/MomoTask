@@ -30,4 +30,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
-        run: gh release create "$RELEASE_VERSION" main.js manifest.json styles.css THIRD_PARTY_LICENSES.txt --draft --target "$GITHUB_SHA" --title "MOMOTASK $RELEASE_VERSION" --generate-notes
+        run: gh release create "$RELEASE_VERSION" main.js manifest.json styles.css THIRD_PARTY_LICENSES.txt LICENSE --draft --target "$GITHUB_SHA" --title "MOMOTASK $RELEASE_VERSION" --generate-notes
