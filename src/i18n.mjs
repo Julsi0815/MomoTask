@@ -1,5 +1,6 @@
 // English fallback; German follows the Obsidian application language.
 const en={
+  "Ambient-Animation": "Ambient animation",
   "Gespeicherte Daten sind ungültig. Sichere data.json, bevor du das Plugin erneut aktivierst.": "Saved data is invalid. Back up data.json before enabling the plugin again.",
   "Plugin ist deaktiviert.": "Plugin is disabled.",
   "Quest-Focus-Einstellungen öffnen": "Open MOMOTASK settings",

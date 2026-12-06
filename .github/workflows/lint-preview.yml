@@ -14,6 +14,15 @@ jobs:
           node-version: '22'
       - name: Install isolated review tools (not part of shipped dependencies)
         run: npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund eslint@9.39.1 eslint-plugin-obsidianmd@0.4.2 typescript@5.9.3 typescript-eslint@8.48.1 @eslint/js@9.39.1 @eslint/json@0.14.0 obsidian@1.8.7
+      - name: TypeScript compiler diagnostic
+        run: |
+          set +e
+          ./node_modules/.bin/tsc --noEmit > typecheck.txt 2>&1
+          result=$?
+          cat typecheck.txt
+          echo "$result" > typecheck-exit-code.txt
+          exit "$result"
+        continue-on-error: true
       - name: Run official lint diagnostic
         run: |
           set +e
@@ -31,4 +40,6 @@ jobs:
             obsidian-lint.json
             lint-output.txt
             lint-exit-code.txt
+            typecheck.txt
+            typecheck-exit-code.txt
           if-no-files-found: warn
