@@ -16,7 +16,7 @@ export function conflict(sessions,start,end,excludeId=null){
   return sessions.find(s=>s.id!==excludeId&&overlaps(s,{start,end}))??null;
 }
 export function begin(data,quest,now=Date.now()){
-  if(data.active)throw new Error('Zuerst die aktuelle Quest beenden.');
+  if(data.active)throw new Error('Zuerst die aktuelle Aufgabe beenden.');
   if(conflict(data.sessions,now,Infinity))throw new Error('Ein gespeicherter Zeitblock reicht in die Zukunft. Bitte zuerst im Kalender korrigieren.');
   data.active={...quest,start:now,elapsed:0};
   return data.active;
@@ -44,7 +44,7 @@ export function validateInterval(data,start,end,now=Date.now(),excludeId=null,ig
   if(end>now)throw new Error('Die Endzeit darf nicht in der Zukunft liegen.');
   const other=conflict(data.sessions,start,end,excludeId);
   if(other)throw new Error('Überschneidung mit „'+other.title+'“. Bitte den anderen Zeitblock zuerst korrigieren.');
-  if(!ignoreActive&&data.active?.start!=null&&overlaps({start,end},{start:data.active.start,end:Infinity}))throw new Error('Überschneidung mit der aktuell laufenden Quest.');
+  if(!ignoreActive&&data.active?.start!=null&&overlaps({start,end},{start:data.active.start,end:Infinity}))throw new Error('Überschneidung mit der aktuell laufenden Aufgabe.');
 }
 function ownSession(q,s){return s.questId===q.id||(!s.questId&&typeof s.id==='string'&&s.id.startsWith(q.id+'-'));}
 export function editSession(data,id,start,end,now=Date.now()){
@@ -61,12 +61,12 @@ export function deleteSession(data,id){
 }
 export function finishEdited(data,id,originalStart,start,end,now=Date.now()){
   const q=data.active;
-  if(!q||q.id!==id||q.start!==originalStart)throw new Error('Die aktive Quest hat sich geändert. Bitte Kalender erneut öffnen.');
+  if(!q||q.id!==id||q.start!==originalStart)throw new Error('Die aktive Aufgabe hat sich geändert. Bitte Kalender erneut öffnen.');
   validateInterval(data,start,end,now,null,true);
   data.sessions.push(makeSession(q,start,end));data.active=null;
 }
 export function discardActive(data,id,originalStart){
-  const q=data.active;if(!q||q.id!==id||q.start!==originalStart)throw new Error('Die aktive Quest hat sich geändert.');
+  const q=data.active;if(!q||q.id!==id||q.start!==originalStart)throw new Error('Die aktive Aufgabe hat sich geändert.');
   data.active=null;
 }
 const palette=['#356da8','#367e62','#985ca1','#ad6b30','#ad4e61','#287f88','#7768bd','#657d32','#a35391','#567c9a','#9a683b','#5065aa','#27776f','#885c50','#a3463e','#676c85'];

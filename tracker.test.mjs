@@ -66,9 +66,9 @@ test('New and legacy task tags preserve titles and categories',()=>{
  assert.equal(parseQuest('- [ ] Read #MOMOplus'),null);
 });
 test('German branding and English fallback are explicit',()=>{
- assert.equal(translate('de','Quest starten'),'Aufgabe starten');
- assert.equal(translate('en','Quest starten'),'Start task');
- assert.equal(translate('fr','Quest Focus'),'MOMOTASK');
+ assert.equal(translate('de','Aufgabe starten'),'Aufgabe starten');
+ assert.equal(translate('en','Aufgabe starten'),'Start task');
+ assert.equal(translate('fr','MOMOTASK'),'MOMOTASK');
  assert.equal(translate('en','Überschneidung mit „A“. Bitte den anderen Zeitblock zuerst korrigieren.'),'Overlaps “A”. Correct the other time block first.');
 });
 
