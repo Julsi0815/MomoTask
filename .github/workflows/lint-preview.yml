@@ -1,0 +1,34 @@
+name: Obsidian guideline review (diagnostic)
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated review tools (not part of shipped dependencies)
+        run: npm install --ignore-scripts --no-save --package-lock=false --no-audit --no-fund eslint@9.39.1 eslint-plugin-obsidianmd@0.4.2 typescript@5.9.3 typescript-eslint@8.48.1 @eslint/js@9.39.1 @eslint/json@0.14.0 obsidian@1.8.7
+      - name: Run official lint diagnostic
+        run: |
+          set +e
+          ./node_modules/.bin/eslint src/main.ts src/tracker.mjs src/i18n.mjs --format json --output-file obsidian-lint.json > lint-output.txt 2>&1
+          result=$?
+          echo "$result" > lint-exit-code.txt
+          cat lint-output.txt
+          exit "$result"
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: momotask-lint-review
+          path: |
+            obsidian-lint.json
+            lint-output.txt
+            lint-exit-code.txt
+          if-no-files-found: warn

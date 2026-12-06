@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {parseQuest,pause,elapsed,format,begin,resume,editSession,deleteSession,finishEdited,discardActive,questColor,overlaps,calendarWindow,calendarTotals,parseEstimate,reminderDue,estimateProgress,ambientSettings} from './src/tracker.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseQuest,pause,elapsed,format,begin,resume,editSession,deleteSession,finishEdited,discardActive,questColor,overlaps,calendarWindow,calendarTotals,parseEstimate,reminderDue,estimateProgress,ambientSettings,validStoredData,overlappingBlocks} from './src/tracker.mjs';
 test('Quest syntax',()=>{assert.deepEqual(parseQuest('- [ ] Protokoll schreiben. #Quest #Studium'),{title:'Protokoll schreiben.',tags:['Studium']});for(const x of ['- [x] A #Quest','- [ ] A #Questing','- [ ] A #Quest/abc','- [ ] A'])assert.equal(parseQuest(x),null);});
 test('Pause separates work blocks',()=>{const d={active:{id:'a',title:'A',tags:[],path:'A.md',start:1000,elapsed:0},sessions:[]};pause(d,61000);assert.equal(elapsed(d.active,91000),60000);d.active.start=91000;pause(d,151000);assert.equal(d.sessions.length,2);assert.equal(elapsed(d.active),120000);assert.equal(format(elapsed(d.active)),'00:02:00');});
 
@@ -70,4 +70,19 @@ test('German branding and English fallback are explicit',()=>{
  assert.equal(translate('en','Quest starten'),'Start task');
  assert.equal(translate('fr','Quest Focus'),'MOMOTASK');
  assert.equal(translate('en','Überschneidung mit „A“. Bitte den anderen Zeitblock zuerst korrigieren.'),'Overlaps “A”. Correct the other time block first.');
+});
+
+test('Saved legacy data is accepted; malformed data is not silently discarded',()=>{
+ const legacy={active:null,sessions:[{id:'a-1000',title:'A',tags:[],path:'A.md',start:1000,end:2000}]};
+ assert.equal(validStoredData(legacy),true);
+ assert.equal(validStoredData({...legacy,active:{...q('b'),start:null,elapsed:1000}}),true);
+ assert.equal(validStoredData({...legacy,sessions:null}),false);
+ assert.equal(validStoredData({...legacy,sessions:[...legacy.sessions,...legacy.sessions]}),false);
+ assert.equal(validStoredData({...legacy,sessions:[{...legacy.sessions[0],end:1000}]}),false);
+ assert.equal(validStoredData({...legacy,active:{...q('b'),start:1000,elapsed:-1}}),false);
+});
+test('Collision flags are correct for nested, adjacent and separated blocks',()=>{
+ const a={start:1,end:10},b={start:2,end:3},c={start:9,end:11},d={start:11,end:13},e={start:14,end:15};
+ const rows=[e,b,d,a,c];assert.deepEqual([...overlappingBlocks(rows)],[a,b,c]);
+ assert.equal(overlappingBlocks([d,e]).size,0);
 });

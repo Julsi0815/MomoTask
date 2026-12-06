@@ -39,7 +39,7 @@ Node.js 22, npm. Run `npm ci`, `npm test`, and `npm run build`. Dependencies are
 
 ## Limitations
 
-The timer may continue across app closure; reminders cannot appear while Obsidian is closed. There is no cross-device or cross-instance lock. The editor identifies tasks by their line text and path; ambiguous or changed text is not automatically checked off. Short calendar blocks have a visual minimum height. Old overlapping time blocks are preserved for manual correction. The minimum Obsidian version is provisionally 1.8.7 for the language API; actual runtime compatibility still needs testing.
+The timer may continue across app closure; reminders cannot appear while Obsidian is closed. There is no cross-device or cross-instance lock. The editor identifies tasks by their line text and path; ambiguous or changed text is not automatically checked off. Short calendar blocks have a visual minimum height. Old overlapping time blocks are preserved for manual correction. If stored data is malformed, the plugin refuses to start rather than resetting it; keep a backup and inspect data.json. The minimum Obsidian version is provisionally 1.8.7 for the language API; actual runtime compatibility still needs testing.
 
 ## License and dependencies
 

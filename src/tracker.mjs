@@ -138,3 +138,31 @@ export function ambientSettings(value={}){
     fade:number(value?.fade,60,0,100)
   };
 }
+
+// Reject invalid saved structures instead of silently replacing historical data.
+export function validStoredData(data){
+  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const text=v=>typeof v==='string'&&v.length>0;
+  const timestamp=v=>Number.isSafeInteger(v)&&Math.abs(v)<=8640000000000000;
+  const tags=v=>Array.isArray(v)&&v.every(t=>typeof t==='string');
+  if(!record(data)||!Array.isArray(data.sessions))return false;
+  const ids=new Set();
+  for(const s of data.sessions){
+    if(!record(s)||!text(s.id)||s.id==='active'||ids.has(s.id)||!text(s.title)||!text(s.path)||!tags(s.tags)||!timestamp(s.start)||!timestamp(s.end)||s.start>=s.end)return false;
+    ids.add(s.id);
+  }
+  const q=data.active;
+  return q===null||(record(q)&&text(q.id)&&text(q.title)&&text(q.path)&&text(q.raw)&&tags(q.tags)&&Number.isSafeInteger(q.line)&&q.line>=0&&(q.start===null||timestamp(q.start))&&Number.isFinite(q.elapsed)&&q.elapsed>=0);
+}
+// Both sides of a collision are marked; adjacent intervals do not collide.
+export function overlappingBlocks(sessions){
+  const sorted=[...sessions].sort((a,b)=>a.start-b.start||a.end-b.end);
+  const flagged=new Set();
+  let end=-Infinity;
+  for(let i=0;i<sorted.length;i++){
+    const s=sorted[i],next=sorted[i+1];
+    if(s.start<end||(next&&next.start<s.end))flagged.add(s);
+    end=Math.max(end,s.end);
+  }
+  return flagged;
+}

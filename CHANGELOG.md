@@ -5,6 +5,7 @@
 - German and English interface, local calendar language, documentation and safe manual migration instructions.
 - Publication checklist, privacy review, dependency license collection and build-preparation workflow.
 - Minimum Obsidian version raised provisionally to 1.8.7 for getLanguage().
+- Verified npm lockfile, embedded MIT dependency notices, repeat-build comparison, input data validation, modal cleanup and calendar performance improvements.
 
 ## 0.3.0 – Schlanker Fokusmodus
 - Einstellbare Erinnerung an laufende Stoppuhren, auch beim Neustart; keine automatische Änderung der Arbeitszeit.

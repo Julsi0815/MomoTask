@@ -5,17 +5,20 @@ import {Calendar} from '@fullcalendar/core';
 import deLocale from '@fullcalendar/core/locales/de';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import dayGridPlugin from '@fullcalendar/daygrid';
-import {parseQuest,elapsed,pause,format,begin,resume,conflict,overlaps,editSession,deleteSession,finishEdited,discardActive,questColor,calendarWindow,calendarTotals,reminderDue,estimateProgress,ambientSettings} from './tracker.mjs';
+import {parseQuest,elapsed,pause,format,begin,resume,editSession,deleteSession,finishEdited,discardActive,questColor,calendarWindow,calendarTotals,reminderDue,estimateProgress,ambientSettings,validStoredData,overlappingBlocks} from './tracker.mjs';
 import {translate} from './i18n.mjs';
 let lang='en';
 const t=(key:string)=>translate(lang,key);
 const VIEW='momotask-calendar';
 const questRefresh=StateEffect.define<void>();
 export default class MomoTaskPlugin extends Plugin {
- data:any={active:null,sessions:[],ambientGifEnabled:true,questColors:{},reminderMinutes:120,ambient:{}}; reminder:QuestReminder|null=null; settingsModal:QuestSettingsModal|null=null; disposed=false; editorViews=new Set<any>(); modal:Focus|null=null; status!:HTMLElement; queue=Promise.resolve();
+ data:any={active:null,sessions:[],ambientGifEnabled:true,questColors:{},reminderMinutes:120,ambient:{}}; reminder:QuestReminder|null=null; settingsModal:QuestSettingsModal|null=null; timeEditor:TimeEditor|null=null; disposed=false; editorViews=new Set<any>(); modal:Focus|null=null; status!:HTMLElement; queue=Promise.resolve();
  async onload(){
   lang=getLanguage().toLowerCase().startsWith('de')?'de':'en';
-  this.data={...this.data,...await this.loadData()};
+  const stored=await this.loadData();
+  const merged={...this.data,...stored};
+  if((stored!==null&&stored!==undefined&&(typeof stored!=='object'||Array.isArray(stored)))||!validStoredData(merged)){const message=t('Gespeicherte Daten sind ungültig. Sichere data.json, bevor du das Plugin erneut aktivierst.');new Notice(message,10000);throw new Error(message);}
+  this.data=merged;
   this.data.ambient=ambientSettings(this.data.ambient);
   if(![0,30,60,120,180,240].includes(this.data.reminderMinutes))this.data.reminderMinutes=120;
   this.addSettingTab(new QuestSettingsTab(this.app,this));
@@ -71,7 +74,19 @@ export default class MomoTaskPlugin extends Plugin {
   },{decorations:v=>v.decorations}));
   this.registerEvent(this.app.vault.on('rename',(file,old)=>{if(this.data.active?.path===old)this.data.active.path=file.path;for(const s of this.data.sessions)if(s.path===old)s.path=file.path;void this.persist().catch(()=>{});}));
  }
- persist(){if(this.reminder&&!this.reminder.isCurrent())this.reminder.close();const snapshot=JSON.parse(JSON.stringify(this.data));this.queue=this.queue.catch(()=>{}).then(()=>this.saveData(snapshot));this.queue.catch(()=>new Notice(t('Quest Focus: Speichern fehlgeschlagen.')));this.updateStatus();queueMicrotask(()=>{for(const view of this.editorViews){try{view.dispatch({effects:questRefresh.of(undefined)});}catch{}}});for(const l of this.app.workspace.getLeavesOfType(VIEW))if(l.view instanceof QuestCalendar)l.view.refresh();return this.queue;}
+ persist(refresh=true){
+  if(this.disposed)return Promise.reject(new Error(t('Plugin ist deaktiviert.')));
+  if(this.reminder&&!this.reminder.isCurrent())this.reminder.close();
+  const snapshot=JSON.parse(JSON.stringify(this.data));
+  this.queue=this.queue.catch(()=>{}).then(()=>this.saveData(snapshot));
+  this.queue.catch(()=>new Notice(t('Quest Focus: Speichern fehlgeschlagen.')));
+  if(refresh){
+   this.updateStatus();
+   queueMicrotask(()=>{if(this.disposed)return;for(const view of this.editorViews){try{view.dispatch({effects:questRefresh.of(undefined)});}catch{}}});
+   for(const l of this.app.workspace.getLeavesOfType(VIEW))if(l.view instanceof QuestCalendar)l.view.refresh();
+  }
+  return this.queue;
+ }
  updateStatus(){
   const q=this.data.active;if(!this.status)return;
   const label=q?(q.start===null?t('Ⅱ Pausiert: '):t('● Aktiv: '))+q.title+' · '+format(elapsed(q)):t('Quest Focus · keine aktive Quest');
@@ -87,11 +102,13 @@ export default class MomoTaskPlugin extends Plugin {
  async toggle(){const q=this.data.active;if(!q)return;try{if(q.start===null){resume(this.data);delete q.reminderAt;}else pause(this.data);await this.persist();}catch(e){this.report(e);}}
  async finish(complete:boolean){const q=this.data.active;if(!q)return;try{pause(this.data);this.data.active=null;this.modal?.close();await this.persist();if(complete){try{await this.mark(q);}catch{new Notice(t('Zeit gespeichert; Checkbox konnte nicht sicher aktualisiert werden.'));}}}catch(e){this.report(e);}}
  async saveTime(id:string,start:number,end:number,live:any=null){
+  if(this.disposed)throw new Error(t('Plugin ist deaktiviert.'));
   if(live){finishEdited(this.data,live.id,live.start,start,end);this.modal?.close();}
   else editSession(this.data,id,start,end);
   await this.persist();
  }
  async removeTime(id:string,live:any=null){
+  if(this.disposed)throw new Error(t('Plugin ist deaktiviert.'));
   if(live){discardActive(this.data,live.id,live.start);this.modal?.close();}
   else deleteSession(this.data,id);
   await this.persist();
@@ -101,15 +118,16 @@ export default class MomoTaskPlugin extends Plugin {
 
  openSettings(){if(!this.settingsModal){this.settingsModal=new QuestSettingsModal(this);this.settingsModal.open();}}
  checkReminder(startup=false){
-  if(this.disposed||this.reminder||this.settingsModal)return;
+  if(this.disposed||this.reminder||this.settingsModal||this.timeEditor)return;
   const q=this.data.active;
   if(!reminderDue(q,this.data.reminderMinutes,Date.now(),startup))return;
   q.reminderAt=Date.now();
   this.reminder=new QuestReminder(this,{...q},startup);this.reminder.open();
-  void this.persist().catch(()=>{});
+  void this.persist(false).catch(()=>{});
  }
- saveSettings(){this.modal?.applyAmbient();void this.persist().catch(()=>{});}
- onunload(){this.disposed=true;this.reminder?.close();this.settingsModal?.close();this.modal?.close();this.app.workspace.detachLeavesOfType(VIEW);}
+ saveSettings(){this.modal?.applyAmbient();void this.persist(false).catch(()=>{});}
+ openTimeEditor(entry:any,live:any=null){if(this.disposed||this.timeEditor)return;this.timeEditor=new TimeEditor(this,entry,live);this.timeEditor.open();}
+ onunload(){this.disposed=true;this.reminder?.close();this.settingsModal?.close();this.timeEditor?.close();this.modal?.close();this.app.workspace.detachLeavesOfType(VIEW);}
 }
 class Focus extends Modal {
  timer!:HTMLElement; interval=0; toggleBtn!:HTMLButtonElement;
@@ -122,7 +140,7 @@ class Focus extends Modal {
   this.ambientButton.onclick=()=>{
    this.plugin.data.ambientGifEnabled=!this.ambientImg;
    this.renderAmbient();
-   void this.plugin.persist().catch(()=>{});
+   void this.plugin.persist(false).catch(()=>{});
   };
   this.ambientSettingsButton=this.modalEl.createEl('button',{text:'⚙',cls:'qf-ambient-settings',attr:{type:'button','aria-label':t('Quest-Focus-Einstellungen'),title:t('Quest-Focus-Einstellungen')}});
   this.ambientSettingsButton.onclick=()=>this.plugin.openSettings();
@@ -173,7 +191,7 @@ class QuestReminder extends Modal {
   c.createEl('p',{text:t('Seit ')+shortDuration(Date.now()-this.snapshot.start)+t(' läuft diese Zeitmessung ohne Pause. Prüfe, ob die Zeit noch stimmt.')});
   c.createEl('p',{text:t('Ohne deine Entscheidung läuft die Stoppuhr weiter. Es wird nichts automatisch gekürzt.')});
   const actions=c.createDiv({cls:'qf-time-actions'});
-  actions.createEl('button',{text:t('Endzeit korrigieren')}).onclick=()=>{if(!this.isCurrent()){this.close();return;}const q={...this.plugin.data.active};this.close();new TimeEditor(this.plugin,{...q,end:Date.now()},{id:q.id,start:q.start}).open();};
+  actions.createEl('button',{text:t('Endzeit korrigieren')}).onclick=()=>{if(!this.isCurrent()){this.close();return;}const q={...this.plugin.data.active};this.close();this.plugin.openTimeEditor({...q,end:Date.now()},{id:q.id,start:q.start});};
   actions.createEl('button',{text:t('Pausieren')}).onclick=async()=>{if(this.isCurrent())await this.plugin.toggle();if(this.plugin.reminder===this)this.close();};
   actions.createEl('button',{text:t('Weiterarbeiten'),cls:'mod-cta'}).onclick=()=>this.close();
  }
@@ -226,7 +244,7 @@ class TimeEditor extends Modal{
   let confirming=false;
   remove.onclick=()=>{if(!confirming){confirming=true;remove.setText(t('Löschen bestätigen'));message.setText(this.live?t('Der laufende Block wird verworfen; frühere Arbeitsblöcke bleiben erhalten.'):t('Diesen Zeitblock wirklich löschen?'));return;}void run(()=>this.plugin.removeTime(this.entry.id,this.live));};
  }
- onClose(){this.contentEl.empty();}
+ onClose(){if(this.plugin.timeEditor===this)this.plugin.timeEditor=null;this.contentEl.empty();}
 }
 class QuestCalendar extends ItemView {
  calendar:Calendar|null=null; interval=0; status!:HTMLButtonElement; rangeToggle!:HTMLButtonElement; summary!:HTMLElement;
@@ -250,7 +268,7 @@ class QuestCalendar extends ItemView {
    slotLabelFormat:{hour:'2-digit',minute:'2-digit',hour12:false},
    eventTimeFormat:{hour:'2-digit',minute:'2-digit',hour12:false},
    datesSet:()=>queueMicrotask(()=>this.updateRange()),
-   events:(_info,success)=>success(this.events()),
+   events:(info,success)=>success(this.events(info.start.getTime(),info.end.getTime())),
    eventDidMount:info=>{
     const p=info.event.extendedProps;
     info.el.title=p.originalTitle+'\n'+new Date(p.start).toLocaleString(lang==='de'?'de-DE':'en-GB')+' – '+new Date(p.end).toLocaleString(lang==='de'?'de-DE':'en-GB')+'\n'+(lang==='de'?'Dauer: ':'Duration: ')+format(p.end-p.start)+'\n'+(lang==='de'?'Klicken zum Bearbeiten':'Click to edit');
@@ -259,7 +277,7 @@ class QuestCalendar extends ItemView {
     const d=this.plugin.data;
     if(info.event.id==='active'){
      const q=d.active;if(q&&q.start!==null)new TimeEditor(this.plugin,{...q,end:Date.now()},{id:q.id,start:q.start}).open();
-    }else{const entry=d.sessions.find(s=>s.id===info.event.id);if(entry)new TimeEditor(this.plugin,{...entry}).open();}
+    }else{const entry=d.sessions.find(s=>s.id===info.event.id);if(entry)this.plugin.openTimeEditor({...entry});}
    }
   });
   this.calendar.render();this.updateRange();this.interval=window.setInterval(()=>this.refresh(),15000);
@@ -287,10 +305,10 @@ class QuestCalendar extends ItemView {
   }
   if(changedView||forceScroll)cal.scrollToTime(clock(this.focused?min:window.min));
  }
- events(){
-  const d=this.plugin.data,sessions=this.sessions();
+ events(from:number,to:number){
+  const d=this.plugin.data,sessions=this.sessions().filter(s=>s.start<to&&from<s.end),collisions=overlappingBlocks(sessions);
   return sessions.map(s=>{
-   const live=s.id==='active';const collision=sessions.some(other=>other!==s&&overlaps(s,other));
+   const live=s.id==='active';const collision=collisions.has(s);
    const color=questColor(d,s.title);
    return {id:s.id,title:(live?'● ':collision?'⚠ ':'')+s.title,start:new Date(s.start),end:new Date(s.end),backgroundColor:color,borderColor:color,textColor:'#ffffff',classNames:live?['qf-live-event']:collision?['qf-overlap-event']:[],extendedProps:{path:s.path,originalTitle:s.title,start:s.start,end:s.end}};
   });
