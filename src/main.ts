@@ -1,7 +1,7 @@
 import {Plugin, Modal, ItemView, Notice, TFile, MarkdownView, WorkspaceLeaf, editorInfoField, PluginSettingTab, Setting, getLanguage, addIcon, type App} from 'obsidian';
 import {Decoration, ViewPlugin, WidgetType, type EditorView, type DecorationSet, type ViewUpdate} from '@codemirror/view';
 import {StateEffect, type Range} from '@codemirror/state';
-import {Calendar} from '@fullcalendar/core';
+import {Calendar, type CalendarOptions} from '@fullcalendar/core';
 import deLocale from '@fullcalendar/core/locales/de';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import dayGridPlugin from '@fullcalendar/daygrid';
@@ -105,7 +105,7 @@ function makeEditorExtension(plugin:MomoTaskPlugin){
    constructor(readonly line:number,readonly text:string,readonly mode:string){super();}
    eq(other:StartWidget){return this.line===other.line&&this.text===other.text&&this.mode===other.mode;}
    toDOM(view:EditorView){
-    const b=view.dom.ownerDocument.createElement('button');b.className='qf-start'+(this.mode==='blocked'?' qf-blocked':'');
+    const b=view.dom.ownerDocument.win.createEl('button');b.className='qf-start'+(this.mode==='blocked'?' qf-blocked':'');
     b.textContent=this.mode==='running'?t('● Aktiv'):this.mode==='paused'?t('Ⅱ Pausiert'):'▶';
     b.title=this.mode==='blocked'?t('Erst die aktive Quest beenden'):this.mode==='idle'?t('Quest starten'):t('Aktive Quest anzeigen');
     b.onclick=e=>{e.preventDefault();e.stopPropagation();const file=view.state.field(editorInfoField,false)?.file;if(file)void plugin.start(file.path,this.line,this.text);};return b;
@@ -268,7 +268,8 @@ class QuestCalendar extends ItemView {
   this.rangeToggle=bar.createEl('button',{cls:'qf-calendar-range',attr:{type:'button'}});
   this.rangeToggle.onclick=()=>{this.focused=!this.focused;this.updateRange(true);};
   const host=this.contentEl.createDiv({cls:'qf-calendar-host'});
-  this.calendar=new Calendar(host,{
+  // FullCalendar's time-grid/day-grid runtime options are not all declared in its core CalendarOptions.
+  const options:CalendarOptions & {allDaySlot:boolean;slotMinTime:string;slotMaxTime:string;slotDuration:string;slotLabelInterval:string;slotEventOverlap:boolean;eventMinHeight:number;eventShortHeight:number;dayMaxEvents:boolean;expandRows:boolean;scrollTime:string;scrollTimeReset:boolean;nowIndicator:boolean}={
    plugins:[timeGridPlugin,dayGridPlugin],locale:lang==='de'?deLocale:'en',firstDay:1,initialView:'timeGridDay',
    headerToolbar:{left:'prev,next today',center:'title',right:'timeGridDay,timeGridWeek,dayGridMonth'},
    allDaySlot:false,nowIndicator:true,height:'100%',expandRows:true,scrollTime:'08:00:00',scrollTimeReset:false,
@@ -289,7 +290,8 @@ class QuestCalendar extends ItemView {
      const q=d.active;if(q&&q.start!==null)this.plugin.openTimeEditor({...q,start:q.start,end:Date.now()},{id:q.id,start:q.start});
     }else{const entry=d.sessions.find(s=>s.id===info.event.id);if(entry)this.plugin.openTimeEditor({...entry});}
    }
-  });
+  };
+  this.calendar=new Calendar(host,options);
   this.calendar.render();this.updateRange();this.interval=window.setInterval(()=>this.refresh(),15000);
  }
  updateStatus(){const q=this.plugin.data.active;if(!this.status)return;const label=q?(q.start===null?t('Ⅱ Pausiert: '):t('● Aktiv: '))+q.title:t('Keine aktive Quest');this.status.setText(label);this.status.title=label;this.status.disabled=!q;this.status.toggleClass('is-active',!!q);}

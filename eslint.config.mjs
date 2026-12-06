@@ -5,7 +5,7 @@ export default defineConfig([
   ...obsidianmd.configs.recommended,
   {
     languageOptions: {
-      parserOptions: { projectService: { allowDefaultProject: ["eslint.config.*"] } }
+      parserOptions: { projectService: { allowDefaultProject: ["eslint.config.*", "src/*.mjs"] } }
     }
   }
 ]);

@@ -35,7 +35,7 @@ Use a separate test vault. Download the latest successful CI artifact and extrac
 
 ## Build and test
 
-Node.js 22, npm. Run `npm ci`, `npm test`, and `npm run build`. Dependencies are bundled locally; Obsidian and its CodeMirror APIs are external. Build-time dependency installation requires internet.
+Node.js 22, npm. Run `npm ci`, `npm test`, and `npm run build`. Runtime libraries are bundled locally; Obsidian and its CodeMirror APIs are host-supplied optional peers and external to the bundle. Build-time dependency installation requires internet.
 
 ## Limitations
 
