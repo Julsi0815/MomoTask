@@ -57,3 +57,17 @@ test('Ambient options have safe defaults and clamp persisted values',()=>{
  assert.deepEqual(ambientSettings({position:'bad',size:500,opacity:-1,fade:0}),{position:'bottom-right',size:100,opacity:5,fade:0});
  assert.equal(ambientSettings({position:'center'}).position,'center');
 });
+
+import {translate} from './src/i18n.mjs';
+test('New and legacy task tags preserve titles and categories',()=>{
+ assert.deepEqual(parseQuest('- [ ] Read #MOMO #Studium [estimate:: 2h]'),{title:'Read',tags:['Studium'],estimateMs:7200000});
+ assert.deepEqual(parseQuest('- [ ] Read #Quest #Studium'),{title:'Read',tags:['Studium']});
+ assert.deepEqual(parseQuest('- [ ] Read #MOMO #Quest'),{title:'Read',tags:[]});
+ assert.equal(parseQuest('- [ ] Read #MOMOplus'),null);
+});
+test('German branding and English fallback are explicit',()=>{
+ assert.equal(translate('de','Quest starten'),'Aufgabe starten');
+ assert.equal(translate('en','Quest starten'),'Start task');
+ assert.equal(translate('fr','Quest Focus'),'MOMOTASK');
+ assert.equal(translate('en','Überschneidung mit „A“. Bitte den anderen Zeitblock zuerst korrigieren.'),'Overlaps “A”. Correct the other time block first.');
+});

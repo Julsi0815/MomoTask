@@ -1,7 +1,7 @@
 export function parseQuest(line) {
   const match = /^\s*[-+*]\s+\[ \]\s+(.+)$/.exec(line);
-  if (!match || !/(^|\s)#Quest(?=\s|$)/.test(match[1])) return null;
-  const tags = [...match[1].matchAll(/(?:^|\s)#([\p{L}\p{N}_/-]+)/gu)].map(m=>m[1]).filter(t=>t!=='Quest');
+  if (!match || !/(^|\s)#(?:MOMO|Quest)(?=\s|$)/.test(match[1])) return null;
+  const tags = [...match[1].matchAll(/(?:^|\s)#([\p{L}\p{N}_/-]+)/gu)].map(m=>m[1]).filter(t=>t!=='Quest'&&t!=='MOMO');
   const estimate=match[1].match(/\[estimate::\s*([^\]]+)\]/i);
   const estimateMs=estimate?parseEstimate(estimate[1]):null;
   const text=estimateMs?match[1].replace(estimate[0],''):match[1];

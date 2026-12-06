@@ -1,0 +1,33 @@
+name: Release MOMOTASK
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact manifest version (no v prefix)'
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require approved license and matching version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          test -s LICENSE
+          node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('manifest.json'));const p=JSON.parse(fs.readFileSync('package.json'));const v=JSON.parse(fs.readFileSync('versions.json'));if(!/^\\d+\\.\\d+\\.\\d+$/.test(process.env.RELEASE_VERSION)||m.version!==process.env.RELEASE_VERSION||m.version!==p.version||v[m.version]!==m.minAppVersion)process.exit(1)"
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/collect-licenses.mjs
+      - name: Draft release only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: gh release create "$RELEASE_VERSION" main.js manifest.json styles.css THIRD_PARTY_LICENSES.txt --draft --target "$GITHUB_SHA" --title "MOMOTASK $RELEASE_VERSION" --generate-notes

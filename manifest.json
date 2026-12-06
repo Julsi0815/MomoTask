@@ -1,9 +1,9 @@
 {
-  "id": "quest-focus",
-  "name": "Quest Focus",
-  "version": "0.3.0",
-  "minAppVersion": "1.5.0",
-  "description": "Lokaler Quest-Zeittracker mit Fokusmodus und Kalender.",
-  "author": "Quest Focus",
+  "id": "momotask",
+  "name": "MOMOTASK",
+  "version": "0.4.0",
+  "minAppVersion": "1.8.7",
+  "description": "Focus on one task at a time, track your working hours locally, and protect your time from distractions.",
+  "author": "Julsi0815",
   "isDesktopOnly": true
 }

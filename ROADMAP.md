@@ -1,14 +1,6 @@
-# Quest Focus – Roadmap
+# MOMOTASK roadmap
 
-## Aktueller Fokus
-- [x] Erfolgreicher GitHub-Build und erster Obsidian-Praxistest
-- [ ] Zeitblöcke, Neustart und lokale Datenspeicherung vollständig prüfen
-- [ ] Kalenderkorrekturen, Farben, Startsperre und kompakte Kalenderansicht im Alltag prüfen
-- [ ] 0.3.0: Stoppuhr-Erinnerung, optionale Zeitschätzung und individuelle GIF-Einstellungen praktisch testen
-
-## Bewusst zurückgestellt
-Statistik, CSV-Export, weitere Kalenderfilter, manuelle Erstellung neuer Zeitblöcke und Gesamtzeit neben jeder Aufgabe gehören derzeit nicht zum gewünschten Funktionsumfang.
-
-## Veröffentlichung
-- [ ] Installationsanleitung und Lizenz festlegen
-- [ ] Erste getestete Release-Version
+- 0.4.0: independent branding, compatible tags, migration instructions, German/English UI and publication preparation.
+- Next: build reproducibility, source/lint review and real Obsidian validation.
+- 1.0.0: only after maintainer approval, licensing, name checks and successful practical testing.
+- No new large features planned: statistics, CSV export and extra project management are intentionally out of scope.

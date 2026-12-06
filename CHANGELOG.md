@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 – MOMOTASK development preview
+- New independent name, plugin ID, clock-turtle icon draft, and optional #MOMO tag; legacy #Quest tasks remain compatible.
+- German and English interface, local calendar language, documentation and safe manual migration instructions.
+- Publication checklist, privacy review, dependency license collection and build-preparation workflow.
+- Minimum Obsidian version raised provisionally to 1.8.7 for getLanguage().
+
 ## 0.3.0 – Schlanker Fokusmodus
 - Einstellbare Erinnerung an laufende Stoppuhren, auch beim Neustart; keine automatische Änderung der Arbeitszeit.
 - Optionale Markdown-Zeitschätzung `[estimate:: 2h 30m]` mit Fortschritt im Fokusmodus der aktuellen Sitzung.

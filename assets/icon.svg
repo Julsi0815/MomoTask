@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<title>MOMOTASK clock turtle — draft</title>
+<rect width="128" height="128" rx="28" fill="#263e35"/>
+<g fill="none" stroke="#d0dfc6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(14 14)">
+<ellipse cx="43" cy="49" rx="29" ry="23"/><circle cx="83" cy="47" r="10"/>
+<path d="M14 46 5 52 15 56M24 69l-4 9m40-9 5 9"/>
+<circle cx="43" cy="49" r="15"/><path d="M43 39v10l8 5"/>
+</g></svg>
