@@ -35,7 +35,7 @@ Use a separate test vault. Download the latest successful CI artifact and extrac
 
 ## Build and test
 
-Node.js 22, npm. Run `npm install` for the development preview (switch to `npm ci` when the lockfile is committed), `npm test`, and `npm run build`. Dependencies are bundled locally; Obsidian and its CodeMirror APIs are external. Build-time dependency installation requires internet.
+Node.js 22, npm. Run `npm ci`, `npm test`, and `npm run build`. Dependencies are bundled locally; Obsidian and its CodeMirror APIs are external. Build-time dependency installation requires internet.
 
 ## Limitations
 

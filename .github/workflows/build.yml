@@ -13,12 +13,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - run: node scripts/collect-licenses.mjs
+      - name: Check repeat-build equality
+        run: |
+          sha256sum main.js manifest.json styles.css THIRD_PARTY_LICENSES.txt > build.sha256
+          npm run build
+          sha256sum -c build.sha256
       - run: npm audit --omit=dev --json > npm-audit.json
-        continue-on-error: true
       - uses: actions/upload-artifact@v4
         with:
           name: momotask-plugin
@@ -34,4 +37,5 @@ jobs:
           path: |
             package-lock.json
             npm-audit.json
+            build.sha256
           if-no-files-found: error

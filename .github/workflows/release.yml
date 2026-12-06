@@ -25,7 +25,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - run: node scripts/collect-licenses.mjs
+      - run: npm audit --omit=dev --audit-level=moderate
       - name: Draft release only
         env:
           GH_TOKEN: ${{ github.token }}

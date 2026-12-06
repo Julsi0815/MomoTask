@@ -10,3 +10,8 @@ data.json
 
 # Personal ambient media (not distributed with the plugin)
 ambient.gif
+
+# Generated dependency notices and reports
+THIRD_PARTY_LICENSES.txt
+npm-audit.json
+build.sha256
